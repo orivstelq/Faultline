@@ -48,3 +48,11 @@ On fresh demos, buggy mode reports `FAIL` and exits 3 because it creates two ord
 ## Inspect a run
 
 Use the [report and replay example](reporting.md#json-reports-and-replay) to save a run to a private directory. Open it in the [local report inspector](reporting.md#inspect-a-report-locally) to see client intervals and assertion outcomes.
+
+## Fulfillment and incomplete evidence
+
+Use a fresh instance for each run. Start `./faultline demo --mode fulfillment --port 8085` and in a second terminal run `./faultline run examples/fulfillment.yaml`. The fixture projects readiness 75 ms after the first acceptance. Expect PASS once the status becomes true and the invariants still hold. Exact sample count depends on client timing.
+
+Stop the first demo. Start `./faultline demo --mode stalled --port 8085` and repeat the run. Completion remains unresolved. Expect INCONCLUSIVE with exit 1, normally after eight valid observations. The final completion mismatch describes the last sample. It does not imply a failed invariant.
+
+For stock, run `examples/inventory.yaml` against a new `inventory` or `oversell` demo on port 8084. The same plan should give PASS or FAIL respectively.

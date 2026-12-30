@@ -14,11 +14,13 @@ const help = `Faultline runs bounded HTTP scenarios against literal loopback tar
 Usage:
   faultline help
   faultline version
+  faultline diff BASE_REPORT CANDIDATE_REPORT
+  faultline summarize REPORT... [--format json|junit|markdown]
   faultline run <scenario> [--dry-run] [--format text|json] [--report FILE]
   faultline plan <scenario> [--format text|json] [--report FILE]
   faultline replay <scenario> --from REPORT [--format text|json] [--report FILE]
   faultline ui [--report FILE] [--port PORT] [--open]
-  faultline demo [--mode buggy|fixed|race-buggy|race-fixed] [--port PORT]
+  faultline demo [--mode buggy|fixed|race-buggy|race-fixed|inventory|oversell|fulfillment|stalled] [--port PORT]
 
 Use faultline run --help for command details.
 `
@@ -65,6 +67,8 @@ func RunContext(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		if len(args) == 1 {
 			return write(stdout, stderr, "faultline "+buildinfo.Version()+"\n")
 		}
+	case "diff", "summarize":
+		return offline(ctx, args[0], args[1:], stdout, stderr)
 	case "run", "plan", "replay":
 		return runScenario(ctx, args[0], args[1:], stdout, stderr)
 	case "ui":

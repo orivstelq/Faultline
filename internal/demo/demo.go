@@ -18,20 +18,25 @@ import (
 type Mode string
 
 const (
-	Buggy     Mode = "buggy"
-	Fixed     Mode = "fixed"
-	RaceBuggy Mode = "race-buggy"
-	RaceFixed Mode = "race-fixed"
+	Inventory   Mode = "inventory"
+	Oversell    Mode = "oversell"
+	Fulfillment Mode = "fulfillment"
+	Stalled     Mode = "stalled"
+	Buggy       Mode = "buggy"
+	Fixed       Mode = "fixed"
+	RaceBuggy   Mode = "race-buggy"
+	RaceFixed   Mode = "race-fixed"
 )
 
 const maxEventIDs = 10_000
 
 type backend struct {
-	mu    sync.Mutex
-	mode  Mode
-	seen  map[string]struct{}
-	state state
-	gate  pairGate
+	mu      sync.Mutex
+	mode    Mode
+	seen    map[string]struct{}
+	state   state
+	gate    pairGate
+	readyAt time.Time
 }
 
 type state struct {
@@ -90,7 +95,10 @@ func (b *backend) record(id string) int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	if b.mode == Buggy {
+	if b.mode == Fulfillment && b.readyAt.IsZero() {
+		b.readyAt = time.Now().Add(75 * time.Millisecond)
+	}
+	if b.mode == Buggy || b.mode == Oversell {
 		b.state.EventsReceived++
 		b.state.Orders++
 		return http.StatusCreated
@@ -118,9 +126,19 @@ func (b *backend) recordChecked(id string, duplicate bool) int {
 func (b *backend) inspect(w http.ResponseWriter, _ *http.Request) {
 	b.mu.Lock()
 	snapshot := b.state
+	ready := !b.readyAt.IsZero() && !time.Now().Before(b.readyAt)
 	b.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(snapshot)
+	encoder := json.NewEncoder(w)
+	switch b.mode {
+	case Inventory, Oversell:
+		// Eight units on hand. Each accepted reservation consumes one.
+		encoder.Encode(map[string]any{"remaining": 8 - int64(snapshot.Orders), "reservations": snapshot.Orders, "received": snapshot.EventsReceived})
+	case Fulfillment, Stalled:
+		encoder.Encode(map[string]any{"orders": snapshot.Orders, "received": snapshot.EventsReceived, "fulfilled": ready})
+	default:
+		encoder.Encode(snapshot)
+	}
 }
 
 // Run binds the demo to IPv4 loopback and gives active requests time to finish

@@ -12,7 +12,17 @@ import (
 
 const SchemaVersion = 1
 
+type Evidence struct {
+	Scenario    string         `json:"public_scenario,omitempty"`
+	Attempts    int            `json:"attempts"`
+	Samples     int            `json:"samples"`
+	First       *time.Duration `json:"first_sample_ns"`
+	Last        *time.Duration `json:"last_sample_ns"`
+	StateReason string         `json:"state_reason"`
+}
+
 type Report struct {
+	Evidence               *Evidence       `json:"evidence,omitempty"`
 	SchemaVersion          int             `json:"schema_version"`
 	PlannerVersion         int             `json:"planner_version"`
 	FaultlineVersion       string          `json:"faultline_version"`
@@ -69,8 +79,11 @@ type Verification struct {
 }
 
 type Assertion struct {
-	ID      int    `json:"id"`
-	Outcome string `json:"outcome"`
+	PublicID string `json:"public_id,omitempty"`
+	Operator string `json:"operator,omitempty"`
+	Role     string `json:"role,omitempty"`
+	ID       int    `json:"id"`
+	Outcome  string `json:"outcome"`
 }
 
 type Counts struct {
@@ -151,6 +164,25 @@ func New(s scenario.Scenario, result execute.Result) Report {
 	}
 	for i, a := range v.Assertions {
 		r.Verification.Assertions[i] = Assertion{ID: i + 1, Outcome: outcome(a)}
+	}
+	if s.Extended() {
+		r.SchemaVersion = 2
+		e := &Evidence{Attempts: v.Attempts, Samples: v.Samples, StateReason: v.StateReason}
+		if v.Samples > 0 {
+			e.First = &v.First
+			e.Last = &v.Last
+		}
+		if s.PublicScenario != nil {
+			e.Scenario = string(*s.PublicScenario)
+		}
+		r.Evidence = e
+		for i, a := range s.StateAssertions {
+			row := &r.Verification.Assertions[i]
+			row.PublicID, row.Operator, row.Role = a.PublicID, a.Op(), "invariant"
+			if a.Completion {
+				row.Role = "completion"
+			}
+		}
 	}
 	r.Counts = r.counts(v.Counts())
 	return r

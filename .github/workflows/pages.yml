@@ -22,6 +22,8 @@ jobs:
     permissions:
       contents: read
       pages: read
+    outputs:
+      published: ${{ steps.release.outputs.published }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -34,7 +36,26 @@ jobs:
           site/.venv/bin/python -m pip install --disable-pip-version-check -r site/requirements.txt
           site/.venv/bin/python site/build.py
           site/.venv/bin/python site/check.py
+      - name: Check that the documented version is publicly available
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(cat internal/buildinfo/VERSION)
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$latest" != "v$version" ]]; then
+            echo "Keeping the current site until the documented stable release is published."
+            test "$GITHUB_EVENT_NAME" != workflow_dispatch
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[].name' > "$RUNNER_TEMP/downloads"
+          for asset in SHA256SUMS "faultline_${version}_linux_amd64.tar.gz" "faultline_${version}_linux_arm64.tar.gz" "faultline_${version}_windows_amd64.zip"; do
+            grep -Fxq "$asset" "$RUNNER_TEMP/downloads"
+          done
+          echo "published=true" >> "$GITHUB_OUTPUT"
       - name: Upload documentation artifact
+        if: steps.release.outputs.published == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site/dist/
@@ -43,7 +64,8 @@ jobs:
     if: >-
       github.repository == 'orivstelq/faultline' &&
       github.repository_id == '1478885941' &&
-      github.ref == 'refs/heads/main'
+      github.ref == 'refs/heads/main' &&
+      needs.build.outputs.published == 'true'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10

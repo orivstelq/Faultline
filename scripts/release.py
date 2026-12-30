@@ -25,14 +25,18 @@ ASSETS = {
     "QUICKSTART.md": "docs/standalone-quickstart.md",
     "examples/duplicate-buggy.yaml": "examples/duplicate-buggy.yaml",
     "examples/duplicate-fixed.yaml": "examples/duplicate-fixed.yaml",
+    "examples/inventory.yaml": "examples/inventory.yaml",
+    "examples/fulfillment.yaml": "examples/fulfillment.yaml",
     "examples/seeded-delays.yaml": "examples/seeded-delays.yaml",
 }
 
 
-def version():
+def version(public=False):
     value = (ROOT / "internal/buildinfo/VERSION").read_text().strip()
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", value):
-        raise SystemExit("VERSION must be a three-part release number")
+    stable = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+    pattern = stable if public else stable + r"(?:-rc\.[1-9][0-9]*)?"
+    if not re.fullmatch(pattern, value):
+        raise SystemExit("Invalid VERSION for this distribution channel")
     return value
 
 
@@ -78,7 +82,7 @@ def main():
     parser.add_argument("output", type=Path, help="new output directory")
     parser.add_argument("--public", action="store_true", help="package only Linux and Windows public assets")
     args = parser.parse_args()
-    release = version()
+    release = version(args.public)
     args.output.mkdir()
     hashes = []
     for target, arch in PUBLIC_TARGETS if args.public else CANDIDATE_TARGETS:

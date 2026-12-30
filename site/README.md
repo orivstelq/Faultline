@@ -20,7 +20,7 @@ Open `http://127.0.0.1:8000/`. Build dependencies are separate from the Go modul
 
 In the canonical `orivstelq/faultline` repository, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. In **Settings → Environments → github-pages**, restrict deployment branches to `main`.
 
-The [Pages workflow](../.github/workflows/pages.yml) runs on pushes to `main` or can be run manually from **Actions → Deploy documentation to GitHub Pages** with `main` selected. It builds the site, runs `site/check.py`, and deploys only `site/dist/`. After a successful deployment, the job links to [the project site](https://orivstelq.github.io/faultline/).
+The [Pages workflow](../.github/workflows/pages.yml) runs on pushes to `main` or can be run manually from **Actions → Deploy documentation to GitHub Pages** with `main` selected. It builds the site, runs `site/check.py`, and deploys only `site/dist/`. The site deploys only when the documented version is the latest public release and all three archives and SHA256SUMS are available. Dispatch manually from main after verifying a new release. Keep the existing [custom domain](https://faultline.sidbajoji.dev/) and Pages configuration.
 
 To preview the `/faultline/` prefix locally, build and check the site as above, then serve the output from a subdirectory:
 
@@ -44,4 +44,6 @@ cp "$work/demo/capture.json" site/demo/capture.json
 "$work/demo/faultline" ui --report "$work/demo/race-buggy.json"
 ```
 
-Open the address printed by the inspector and capture the deliveries view at a 1000 × 320 CSS pixel viewport and 2× scale. Save it to `site/assets/race-buggy.png` in dark mode. Repeat with `race-fixed.json` and save `site/assets/race-fixed.png` in light mode. Use only the freshly captured synthetic demo reports. The raw reports stay in the temporary workspace.
+Open the address printed by the inspector and capture the deliveries view at a 1360 × 480 CSS pixel viewport and 1× scale. Save it to `site/assets/race-buggy.png` in dark mode. Repeat with `race-fixed.json` and save `site/assets/race-fixed.png` in light mode. Use only the freshly captured synthetic demo reports. The raw reports stay in the temporary workspace.
+
+For the workbench views, capture the inventory, oversell, fulfillment and stalled modes using a separate fresh demo instance per report. Save compact JSON with those four basenames in a private directory. Run `node scripts/browser.cjs /path/to/faultline /path/to/reports /path/to/empty/screenshots` with an existing playwright-core and Chromium. Review the six resulting PNGs before copying them to `site/assets/workbench/`. Preserve the RC evidence in docs. On macOS, an isolated CFFIXED_USER_HOME with Library/Application Support/Firefox/Profiles and Library/Caches/Firefox can supply a temporary profile root for the Firefox checks.

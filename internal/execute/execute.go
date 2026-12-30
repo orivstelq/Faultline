@@ -83,6 +83,7 @@ func Run(parent context.Context, s scenario.Scenario) (Result, error) {
 	if s.Verification != nil {
 		result.Verification.Verdict = Inconclusive
 		result.Verification.Reason = "delivery_incomplete"
+		result.Verification.StateReason = "delivery_incomplete"
 	}
 
 	transport := newTransport()
@@ -111,9 +112,10 @@ func Run(parent context.Context, s scenario.Scenario) (Result, error) {
 		case e.DispatchWindow != nil && result.MaxBatchDispatchSpread > time.Duration(*e.DispatchWindow):
 			result.Verification.Reason = "dispatch_window_exceeded"
 		default:
-			result.Verification = verify(parent, ctx, transport, *origin, s)
+			result.Verification = verify(parent, ctx, transport, *origin, s, start)
 		}
 	}
+	result.Verification.StateReason = result.Verification.Reason
 	for i := range result.Deliveries {
 		result.Deliveries[i].StatusCheck = statusCheck(s, result.Deliveries[i].Response)
 		if result.Deliveries[i].StatusCheck == Mismatch && result.Outcome == Completed && result.Verification.Reason != "canceled" {
@@ -127,6 +129,7 @@ func Run(parent context.Context, s scenario.Scenario) (Result, error) {
 	if result.Outcome != Completed && len(s.Request.ExpectedStatuses) > 0 && s.Verification == nil {
 		result.Verification.Verdict = Inconclusive
 		result.Verification.Reason = "delivery_incomplete"
+		result.Verification.StateReason = "delivery_incomplete"
 	}
 	return result, nil
 }

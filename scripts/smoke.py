@@ -36,6 +36,10 @@ def smoke(binary, version, examples=ROOT / "examples"):
             plan["plan"]["seed"] != "42" or
             plan["faultline_version"] != version):
         raise SystemExit("unexpected seeded plan")
+    for name in ("inventory", "fulfillment"):
+        extended = json.loads(check(binary, "plan", examples / (name + ".yaml")))
+        if extended["schema_version"] != 2 or extended["evidence"]["attempts"] != 0:
+            raise SystemExit("unexpected extended plan")
     with tempfile.TemporaryDirectory(prefix="faultline-smoke-") as path:
         unsafe = Path(path) / "invalid.yaml"
         unsafe.write_text(scenario.read_text().replace("127.0.0.1", "example.invalid"))

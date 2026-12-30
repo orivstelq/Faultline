@@ -62,6 +62,20 @@ def check(root):
                 continue
             checked.add((target, fragment))
 
+    # The release site must not mix versions or link unofficial targets.
+    version = (DIST.parents[1] / "internal/buildinfo/VERSION").read_text().strip()
+    release = "https://github.com/orivstelq/faultline/releases"
+    expected = {f"{release}/download/v{version}/faultline_{version}_{platform}"
+                for platform in ("linux_amd64.tar.gz", "linux_arm64.tar.gz", "windows_amd64.zip")}
+    for path, page in pages.items():
+        if f"{release}/tag/v{version}" not in page.references:
+            errors.append(f"{path.name}: wrong or missing version link")
+    installation = root / "docs/installation.html"
+    downloads = {ref for ref in pages[installation].references if "/releases/download/" in ref}
+    if downloads != expected or f"cmd/faultline@v{version}" not in installation.read_text():
+        errors.append("Unexpected download set or source version")
+    if f"{release}/download/v{version}/SHA256SUMS" not in pages[root / "docs/release.html"].references:
+        errors.append("Missing stable checksum link")
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1

@@ -1,0 +1,38 @@
+go version go1.27.5 darwin/arm64
+all modules verified
+github.com/orivstelq/faultline
+go.yaml.in/yaml/v3 v3.0.6
+?   	github.com/orivstelq/faultline/cmd/faultline	[no test files]
+?   	github.com/orivstelq/faultline/internal/buildinfo	[no test files]
+ok  	github.com/orivstelq/faultline/internal/cli	0.694s
+?   	github.com/orivstelq/faultline/internal/demo	[no test files]
+ok  	github.com/orivstelq/faultline/internal/execute	1.743s
+ok  	github.com/orivstelq/faultline/internal/jsondoc	0.241s
+?   	github.com/orivstelq/faultline/internal/localfile	[no test files]
+ok  	github.com/orivstelq/faultline/internal/report	1.192s
+ok  	github.com/orivstelq/faultline/internal/scenario	0.262s
+ok  	github.com/orivstelq/faultline/internal/ui	0.270s
+?   	github.com/orivstelq/faultline/cmd/faultline	[no test files]
+?   	github.com/orivstelq/faultline/internal/buildinfo	[no test files]
+ok  	github.com/orivstelq/faultline/internal/cli	1.696s
+?   	github.com/orivstelq/faultline/internal/demo	[no test files]
+ok  	github.com/orivstelq/faultline/internal/execute	2.760s
+ok  	github.com/orivstelq/faultline/internal/jsondoc	1.155s
+?   	github.com/orivstelq/faultline/internal/localfile	[no test files]
+ok  	github.com/orivstelq/faultline/internal/report	2.366s
+ok  	github.com/orivstelq/faultline/internal/scenario	1.348s
+ok  	github.com/orivstelq/faultline/internal/ui	1.299s
+faultline_0.2.0-rc.1_darwin_amd64.tar.gz: OK
+faultline_0.2.0-rc.1_darwin_arm64.tar.gz: OK
+faultline_0.2.0-rc.1_linux_amd64.tar.gz: OK
+faultline_0.2.0-rc.1_linux_arm64.tar.gz: OK
+faultline_0.2.0-rc.1_windows_amd64.zip: OK
+WARN `--no-project` was provided, but no project was found
+faultline_0.2.0-rc.1_darwin_amd64.tar.gz 3533288 bytes, members and architecture verified
+faultline_0.2.0-rc.1_darwin_arm64.tar.gz 3251124 bytes, members and architecture verified
+faultline_0.2.0-rc.1_linux_amd64.tar.gz 3482564 bytes, members and architecture verified
+faultline_0.2.0-rc.1_linux_arm64.tar.gz 3137832 bytes, members and architecture verified
+faultline_0.2.0-rc.1_windows_amd64.zip 3549957 bytes, members and architecture verified
+WARN `--no-project` was provided, but no project was found
+Darwin arm64: version, help, safe planning and non-loopback rejection passed
+Completed native and archive checks

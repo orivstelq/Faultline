@@ -1,0 +1,190 @@
+File: bench.test
+Type: cpu
+Time: 2026-12-29 20:57:46 CST
+Duration: 2.42s, Total samples = 2.73s (112.84%)
+Showing nodes accounting for 2.44s, 89.38% of 2.73s total
+Dropped 102 nodes (cum <= 0.01s)
+      flat  flat%   sum%        cum   cum%
+     0.60s 21.98% 21.98%      0.60s 21.98%  runtime.madvise
+     0.52s 19.05% 41.03%      0.52s 19.05%  runtime.kevent
+     0.27s  9.89% 50.92%      0.27s  9.89%  runtime.pthread_cond_wait
+     0.18s  6.59% 57.51%      0.18s  6.59%  runtime.pthread_cond_signal
+     0.11s  4.03% 61.54%      0.12s  4.40%  runtime.tryDeferToSpanScan
+     0.08s  2.93% 64.47%      0.08s  2.93%  internal/runtime/atomic.(*UnsafePointer).Load (inline)
+     0.07s  2.56% 67.03%      0.07s  2.56%  runtime.usleep
+     0.04s  1.47% 68.50%      0.04s  1.47%  runtime.memclrNoHeapPointers
+     0.04s  1.47% 69.96%      0.12s  4.40%  runtime.scanObject
+     0.03s  1.10% 71.06%      0.03s  1.10%  encoding/json/internal/jsonwire.ConsumeSimpleString (inline)
+     0.03s  1.10% 72.16%      0.03s  1.10%  github.com/orivstelq/faultline/internal/jsondoc.validJSONUnicode
+     0.03s  1.10% 73.26%      0.04s  1.47%  regexp.(*Regexp).doOnePass
+     0.03s  1.10% 74.36%      0.05s  1.83%  runtime.mallocgcSmallScanNoHeaderSC2
+     0.03s  1.10% 75.46%      0.03s  1.10%  runtime.spanOf (inline)
+     0.02s  0.73% 76.19%      0.11s  4.03%  go.yaml.in/yaml/v3.yaml_parser_fetch_next_token
+     0.02s  0.73% 76.92%      0.05s  1.83%  go.yaml.in/yaml/v3.yaml_parser_scan_plain_scalar
+     0.02s  0.73% 77.66%      0.02s  0.73%  internal/runtime/maps.(*Map).getWithoutKeySmallFastStr
+     0.02s  0.73% 78.39%      0.02s  0.73%  internal/runtime/maps.(*groupsReference).group (inline)
+     0.02s  0.73% 79.12%      0.02s  0.73%  runtime.(*mspan).init
+     0.02s  0.73% 79.85%      0.05s  1.83%  runtime.scanObjectsSmall
+     0.02s  0.73% 80.59%      0.02s  0.73%  runtime.typePointers.next
+     0.01s  0.37% 80.95%      0.03s  1.10%  github.com/orivstelq/faultline/internal/scenario.checkNode
+     0.01s  0.37% 81.32%      0.02s  0.73%  go.yaml.in/yaml/v3.(*decoder).prepare
+     0.01s  0.37% 81.68%      0.02s  0.73%  go.yaml.in/yaml/v3.read
+     0.01s  0.37% 82.05%      0.02s  0.73%  go.yaml.in/yaml/v3.resolve
+     0.01s  0.37% 82.42%      0.02s  0.73%  go.yaml.in/yaml/v3.yaml_insert_token
+     0.01s  0.37% 82.78%      0.02s  0.73%  go.yaml.in/yaml/v3.yaml_parser_fetch_value
+     0.01s  0.37% 83.15%      0.02s  0.73%  internal/runtime/maps.(*Map).putSlotSmallFastStr
+     0.01s  0.37% 83.52%      0.03s  1.10%  internal/runtime/maps.(*table).uncheckedPutSlot
+     0.01s  0.37% 83.88%      0.02s  0.73%  internal/runtime/maps.MemHash64
+     0.01s  0.37% 84.25%      0.02s  0.73%  internal/runtime/maps.typedmemmove
+     0.01s  0.37% 84.62%      0.02s  0.73%  reflect.(*MapIter).Next
+     0.01s  0.37% 84.98%      0.04s  1.47%  reflect.copyVal
+     0.01s  0.37% 85.35%      0.21s  7.69%  reflect.deepValueEqual
+     0.01s  0.37% 85.71%      0.02s  0.73%  runtime.(*mspan).writeHeapBitsSmall
+     0.01s  0.37% 86.08%      0.04s  1.47%  runtime.findObject
+     0.01s  0.37% 86.45%      0.04s  1.47%  runtime.interhash
+     0.01s  0.37% 86.81%      0.23s  8.42%  runtime.mallocgc
+     0.01s  0.37% 87.18%      0.04s  1.47%  runtime.mallocgcSmallScanHeader
+     0.01s  0.37% 87.55%      0.04s  1.47%  runtime.mapassign_faststr
+     0.01s  0.37% 87.91%      0.02s  0.73%  runtime.runSafePointFn
+     0.01s  0.37% 88.28%      0.02s  0.73%  runtime.typedmemmove
+     0.01s  0.37% 88.64%      0.03s  1.10%  runtime.typehash
+     0.01s  0.37% 89.01%      0.07s  2.56%  runtime.wbBufFlush1
+     0.01s  0.37% 89.38%      0.02s  0.73%  strings.Count
+         0     0% 89.38%      0.07s  2.56%  encoding/json.(*Decoder).Token
+         0     0% 89.38%      0.04s  1.47%  encoding/json.Marshal (inline)
+         0     0% 89.38%      0.05s  1.83%  encoding/json.Unmarshal (inline)
+         0     0% 89.38%      0.02s  0.73%  encoding/json.Valid (inline)
+         0     0% 89.38%      0.02s  0.73%  encoding/json.checkValid
+         0     0% 89.38%      0.02s  0.73%  encoding/json/jsontext.(*Decoder).ReadValue (inline)
+         0     0% 89.38%      0.03s  1.10%  encoding/json/jsontext.(*decoderState).ReadValue
+         0     0% 89.38%      0.02s  0.73%  encoding/json/jsontext.(*decoderState).consumeArray
+         0     0% 89.38%      0.02s  0.73%  encoding/json/jsontext.(*decoderState).consumeObject
+         0     0% 89.38%      0.03s  1.10%  encoding/json/jsontext.(*decoderState).consumeValue
+         0     0% 89.38%      0.02s  0.73%  encoding/json/jsontext.Token.String (inline)
+         0     0% 89.38%      0.04s  1.47%  encoding/json/v2.Marshal
+         0     0% 89.38%      0.05s  1.83%  encoding/json/v2.Unmarshal
+         0     0% 89.38%      0.04s  1.47%  encoding/json/v2.makeSliceArshaler.func2
+         0     0% 89.38%      0.05s  1.83%  encoding/json/v2.makeSliceArshaler.func3
+         0     0% 89.38%      0.04s  1.47%  encoding/json/v2.makeStructArshaler.func2
+         0     0% 89.38%      0.05s  1.83%  encoding/json/v2.makeStructArshaler.func3
+         0     0% 89.38%      0.04s  1.47%  encoding/json/v2.marshalEncode
+         0     0% 89.38%      0.05s  1.83%  encoding/json/v2.unmarshalDecode
+         0     0% 89.38%      0.03s  1.10%  gcWriteBarrier
+         0     0% 89.38%      0.17s  6.23%  github.com/orivstelq/faultline/internal/jsondoc.Parse
+         0     0% 89.38%      0.12s  4.40%  github.com/orivstelq/faultline/internal/jsondoc.readValue
+         0     0% 89.38%      0.36s 13.19%  github.com/orivstelq/faultline/internal/report.BenchmarkWorkbench.func1.1
+         0     0% 89.38%      0.48s 17.58%  github.com/orivstelq/faultline/internal/report.BenchmarkWorkbench.func1.3
+         0     0% 89.38%      0.48s 17.58%  github.com/orivstelq/faultline/internal/report.Read
+         0     0% 89.38%      0.47s 17.22%  github.com/orivstelq/faultline/internal/report.decode
+         0     0% 89.38%      0.36s 13.19%  github.com/orivstelq/faultline/internal/scenario.Parse
+         0     0% 89.38%      0.02s  0.73%  github.com/orivstelq/faultline/internal/scenario.PointerTokens
+         0     0% 89.38%      0.05s  1.83%  github.com/orivstelq/faultline/internal/scenario.Scenario.Validate
+         0     0% 89.38%      0.03s  1.10%  github.com/orivstelq/faultline/internal/scenario.validAssertionScalar
+         0     0% 89.38%      0.27s  9.89%  go.yaml.in/yaml/v3.(*Decoder).Decode
+         0     0% 89.38%      0.05s  1.83%  go.yaml.in/yaml/v3.(*decoder).document (inline)
+         0     0% 89.38%      0.05s  1.83%  go.yaml.in/yaml/v3.(*decoder).mapping
+         0     0% 89.38%      0.05s  1.83%  go.yaml.in/yaml/v3.(*decoder).mappingStruct
+         0     0% 89.38%      0.03s  1.10%  go.yaml.in/yaml/v3.(*decoder).sequence
+         0     0% 89.38%      0.05s  1.83%  go.yaml.in/yaml/v3.(*decoder).unmarshal
+         0     0% 89.38%      0.21s  7.69%  go.yaml.in/yaml/v3.(*parser).document
+         0     0% 89.38%      0.02s  0.73%  go.yaml.in/yaml/v3.(*parser).expect
+         0     0% 89.38%      0.21s  7.69%  go.yaml.in/yaml/v3.(*parser).mapping
+         0     0% 89.38%      0.07s  2.56%  go.yaml.in/yaml/v3.(*parser).node
+         0     0% 89.38%      0.22s  8.06%  go.yaml.in/yaml/v3.(*parser).parse
+         0     0% 89.38%      0.21s  7.69%  go.yaml.in/yaml/v3.(*parser).parseChild (inline)
+         0     0% 89.38%      0.12s  4.40%  go.yaml.in/yaml/v3.(*parser).peek
+         0     0% 89.38%      0.06s  2.20%  go.yaml.in/yaml/v3.(*parser).scalar
+         0     0% 89.38%      0.21s  7.69%  go.yaml.in/yaml/v3.(*parser).sequence
+         0     0% 89.38%      0.11s  4.03%  go.yaml.in/yaml/v3.peek_token
+         0     0% 89.38%      0.11s  4.03%  go.yaml.in/yaml/v3.yaml_parser_fetch_more_tokens
+         0     0% 89.38%      0.06s  2.20%  go.yaml.in/yaml/v3.yaml_parser_fetch_plain_scalar
+         0     0% 89.38%      0.13s  4.76%  go.yaml.in/yaml/v3.yaml_parser_parse
+         0     0% 89.38%      0.10s  3.66%  go.yaml.in/yaml/v3.yaml_parser_parse_block_sequence_entry
+         0     0% 89.38%      0.02s  0.73%  go.yaml.in/yaml/v3.yaml_parser_parse_flow_mapping_value
+         0     0% 89.38%      0.02s  0.73%  go.yaml.in/yaml/v3.yaml_parser_parse_node
+         0     0% 89.38%      0.13s  4.76%  go.yaml.in/yaml/v3.yaml_parser_state_machine
+         0     0% 89.38%      0.07s  2.56%  internal/runtime/maps.(*table).rehash
+         0     0% 89.38%      0.02s  0.73%  internal/runtime/maps.(*table).reset
+         0     0% 89.38%      0.07s  2.56%  internal/runtime/maps.(*table).split
+         0     0% 89.38%      0.02s  0.73%  internal/runtime/maps.newGroups (inline)
+         0     0% 89.38%      0.02s  0.73%  internal/runtime/maps.newTable
+         0     0% 89.38%      0.02s  0.73%  internal/runtime/maps.newarray
+         0     0% 89.38%      0.02s  0.73%  io.ReadAll
+         0     0% 89.38%      0.02s  0.73%  reflect.(*MapIter).Value
+         0     0% 89.38%      0.21s  7.69%  reflect.DeepEqual
+         0     0% 89.38%      0.03s  1.10%  reflect.Value.MapIndex
+         0     0% 89.38%      0.02s  0.73%  reflect.mapaccess_faststr
+         0     0% 89.38%      0.03s  1.10%  reflect.unsafe_New
+         0     0% 89.38%      0.04s  1.47%  regexp.(*Regexp).MatchString (inline)
+         0     0% 89.38%      0.04s  1.47%  regexp.(*Regexp).doMatch (inline)
+         0     0% 89.38%      0.04s  1.47%  regexp.(*Regexp).find
+         0     0% 89.38%      0.13s  4.76%  runtime.(*gcControllerState).enlistWorker
+         0     0% 89.38%      0.04s  1.47%  runtime.(*mcache).nextFree
+         0     0% 89.38%      0.04s  1.47%  runtime.(*mcache).refill
+         0     0% 89.38%      0.03s  1.10%  runtime.(*mcentral).cacheSpan
+         0     0% 89.38%      0.03s  1.10%  runtime.(*mcentral).grow
+         0     0% 89.38%      0.03s  1.10%  runtime.(*mheap).alloc
+         0     0% 89.38%      0.63s 23.08%  runtime.(*mheap).alloc.func1
+         0     0% 89.38%      0.63s 23.08%  runtime.(*mheap).allocSpan
+         0     0% 89.38%      0.02s  0.73%  runtime.(*mheap).initSpan
+         0     0% 89.38%      0.02s  0.73%  runtime.(*wbBuf).get2 (inline)
+         0     0% 89.38%      0.02s  0.73%  runtime.bulkBarrierPreWrite
+         0     0% 89.38%      0.04s  1.47%  runtime.convTstring
+         0     0% 89.38%      0.34s 12.45%  runtime.findRunnable
+         0     0% 89.38%      0.02s  0.73%  runtime.forEachP.func1
+         0     0% 89.38%      0.02s  0.73%  runtime.forEachPInternal
+         0     0% 89.38%      0.20s  7.33%  runtime.gcBgMarkWorker
+         0     0% 89.38%      0.33s 12.09%  runtime.gcBgMarkWorker.func2
+         0     0% 89.38%      0.33s 12.09%  runtime.gcDrain
+         0     0% 89.38%      0.24s  8.79%  runtime.gcDrainMarkWorkerDedicated (inline)
+         0     0% 89.38%      0.09s  3.30%  runtime.gcDrainMarkWorkerIdle (inline)
+         0     0% 89.38%      0.51s 18.68%  runtime.gcStart.func4
+         0     0% 89.38%      0.05s  1.83%  runtime.gopreempt_m (inline)
+         0     0% 89.38%      0.05s  1.83%  runtime.goschedImpl
+         0     0% 89.38%      0.07s  2.56%  runtime.growslice
+         0     0% 89.38%      0.02s  0.73%  runtime.heapSetTypeNoHeader (inline)
+         0     0% 89.38%      0.04s  1.47%  runtime.lock (inline)
+         0     0% 89.38%      0.04s  1.47%  runtime.lock2
+         0     0% 89.38%      0.04s  1.47%  runtime.lockWithRank (inline)
+         0     0% 89.38%      0.27s  9.89%  runtime.mPark (inline)
+         0     0% 89.38%      0.08s  2.93%  runtime.mProf_Malloc
+         0     0% 89.38%      0.03s  1.10%  runtime.mallocgcLarge
+         0     0% 89.38%      0.05s  1.83%  runtime.mallocgcSmallScanNoHeader
+         0     0% 89.38%      0.02s  0.73%  runtime.mapaccess1_faststr
+         0     0% 89.38%      0.05s  1.83%  runtime.mapaccess2_faststr
+         0     0% 89.38%      0.11s  4.03%  runtime.mapassign
+         0     0% 89.38%      0.36s 13.19%  runtime.mcall
+         0     0% 89.38%      0.02s  0.73%  runtime.memhash64 (inline)
+         0     0% 89.38%      0.06s  2.20%  runtime.morestack
+         0     0% 89.38%      0.52s 19.05%  runtime.netpoll
+         0     0% 89.38%      0.03s  1.10%  runtime.newarray
+         0     0% 89.38%      0.05s  1.83%  runtime.newobject
+         0     0% 89.38%      0.07s  2.56%  runtime.newstack
+         0     0% 89.38%      0.27s  9.89%  runtime.notesleep
+         0     0% 89.38%      0.17s  6.23%  runtime.notewakeup
+         0     0% 89.38%      0.04s  1.47%  runtime.osyield (inline)
+         0     0% 89.38%      0.36s 13.19%  runtime.park_m
+         0     0% 89.38%      0.08s  2.93%  runtime.profilealloc
+         0     0% 89.38%      0.02s  0.73%  runtime.resetspinning
+         0     0% 89.38%      0.03s  1.10%  runtime.runqgrab
+         0     0% 89.38%      0.03s  1.10%  runtime.runqsteal
+         0     0% 89.38%      0.05s  1.83%  runtime.scanSpan
+         0     0% 89.38%      0.36s 13.19%  runtime.schedule
+         0     0% 89.38%      0.28s 10.26%  runtime.semasleep
+         0     0% 89.38%      0.18s  6.59%  runtime.semawakeup
+         0     0% 89.38%      0.52s 19.05%  runtime.startTheWorldWithSema
+         0     0% 89.38%      0.16s  5.86%  runtime.startm
+         0     0% 89.38%      0.03s  1.10%  runtime.stealWork
+         0     0% 89.38%      0.08s  2.93%  runtime.stkbucket
+         0     0% 89.38%      0.27s  9.89%  runtime.stopm
+         0     0% 89.38%      0.60s 21.98%  runtime.sysUsed (inline)
+         0     0% 89.38%      0.60s 21.98%  runtime.sysUsedOS (inline)
+         0     0% 89.38%      1.55s 56.78%  runtime.systemstack
+         0     0% 89.38%      0.16s  5.86%  runtime.wakep
+         0     0% 89.38%      0.07s  2.56%  runtime.wbBufFlush
+         0     0% 89.38%      0.07s  2.56%  runtime.wbBufFlush.func1
+         0     0% 89.38%      0.02s  0.73%  strings.Split (inline)
+         0     0% 89.38%      0.02s  0.73%  strings.genSplit
+         0     0% 89.38%      0.84s 30.77%  testing.(*B).run1.func1
+         0     0% 89.38%      0.84s 30.77%  testing.(*B).runN
+         0     0% 89.38%      0.05s  1.83%  type:.hash.M16I

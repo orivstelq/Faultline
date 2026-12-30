@@ -46,6 +46,8 @@ NAVIGATION = {
 }
 TITLES = {slug: title for group in NAVIGATION.values() for slug, title in group.items()}
 EXAMPLES = {
+    "inventory.yaml": "Inventory reservations",
+    "fulfillment.yaml": "Asynchronous fulfillment",
     "concurrent-duplicate.yaml": "Concurrent duplicates",
     "sequential-race.yaml": "Sequential control",
     "seeded-delays.yaml": "Seeded delays",
@@ -57,6 +59,8 @@ DOWNLOADS = {
     *[f"examples/{name}" for name in EXAMPLES],
     "docs/report-example.json",
     "docs/report-schema-v1.json",
+    "docs/report-schema-v2.json",
+    *[f"docs/fixtures/{name}.json" for name in ("inventory", "oversell", "fulfillment", "stalled")],
     "LICENSE",
 }
 
@@ -91,6 +95,7 @@ def target(source, fragment):
             "scenario-version-1": "scenarios",
             "planning-delivery-and-reporting": "scheduling",
             "verification": "assertions",
+            "extended-invariants-and-completion": "assertions",
             "": "architecture",
         },
         REPORT: {
@@ -288,6 +293,29 @@ def output(text):
     return f'<pre class="scroll" tabindex="0"><code>{escape(text.rstrip())}</code></pre>'
 
 
+VIEWS = {
+    "comparison": ("Offline comparison", "Three stock checks change from matched to mismatch"),
+    "overview": ("Inventory run", "Twelve completed reads and five matching state checks"),
+    "timeline": ("Client timeline", "Dispatch-ranked intervals with separate batch delays"),
+    "invariants": ("Business invariants", "Typed checks for stock, reservations and deliveries"),
+    "explorer": ("Evidence explorer", "Completion role located in the verification JSON"),
+}
+
+
+def workbench():
+    figures = []
+    for key, (title, description) in VIEWS.items():
+        image = f"assets/workbench/{key}.png"
+        figures.append(f"""
+      <figure class="view-{key}">
+        <a href="{image}" aria-label="Open {title.lower()} screenshot">
+          <img loading="lazy" src="{image}" alt="{description}">
+        </a>
+        <figcaption><strong>{title}</strong><span>{description}</span></figcaption>
+      </figure>""")
+    return "".join(figures)
+
+
 def home(evidence):
     page = "index.html"
     scenario = evidence["scenario"]
@@ -319,7 +347,7 @@ def home(evidence):
         image = f"assets/{mode}.png"
         screenshots.append(f"""
       <figure>
-        <img src="{image}" width="2000" height="640" alt="{description}">
+        <img src="{image}" width="1360" height="480" alt="{description}">
         <figcaption>
           <span>{title} · <code>{status}</code></span>
           <a href="{image}" aria-label="View full-size screenshot of the {title.lower()}">View full size</a>
@@ -329,8 +357,8 @@ def home(evidence):
 <main id="main" class="frame home" tabindex="-1">
   <section class="intro">
     <h1>Reliability testing for event-driven backends.</h1>
-    <p>Faultline schedules HTTP deliveries to a local service and checks the resulting state.
-      Use it to test duplicate events, delivery order, and concurrency.</p>
+    <p>Did two successful webhook deliveries create one order or two?
+      Faultline schedules bounded deliveries to a literal loopback service and checks the resulting business state.</p>
     <p class="primary-action">{a(page, doc("quickstart"), "Quickstart")}</p>
   </section>
 
@@ -347,7 +375,8 @@ def home(evidence):
   </section>
 
   <nav class="start-links" aria-label="Getting started">
-    {a(page, doc("installation"), "Installation")}
+    {a(page, doc("installation"), "Installation and downloads")}
+    {a(page, doc("release"), "Verify checksums and provenance")}
     {a(page, doc("index"), "Technical documentation")}
   </nav>
 
@@ -359,6 +388,35 @@ def home(evidence):
     <p>Inspect the same runs with <code>faultline ui</code>. The timeline shows client dispatch and completion.</p>
     <div class="comparison screenshots">{"".join(screenshots)}
     </div>
+  </section>
+  <section class="inspector" aria-labelledby="workbench">
+    <div class="section-heading">
+      <h2 id="workbench">Investigate an inventory regression</h2>
+      {a(page, "assets/workbench/mobile.png", "Mobile view")}
+    </div>
+    <p>Six reservations arrive twice. Both fixtures accept all twelve requests.
+      One consumes too much stock. Compare the saved reports to see which state checks changed.</p>
+    <pre class="command"><code>faultline diff inventory.json oversell.json
+faultline summarize inventory.json oversell.json --format junit</code></pre>
+    <nav class="start-links" aria-label="Offline examples">
+      {a(page, "docs/fixtures/inventory.json", "Inventory report", download=True)}
+      {a(page, "docs/fixtures/oversell.json", "Oversell report", download=True)}
+      {a(page, doc("cli")+"#offline-investigation", "JSON, Markdown and JUnit exports")}
+    </nav>
+    <div class="comparison screenshots workbench">{workbench()}</div>
+    <p>Nine typed operators cover scalar comparisons, bounds, presence and array length.
+      For asynchronous work, opt into up to eight same-origin observations. Sampling can miss changes between reads.
+      The read-only inspector cannot start a scenario.</p>
+    <p>{a(page, doc("assertions")+"#extended-invariants-and-completion", "Assertions and completion")}
+      · {a(page, doc("reports")+"#version-2-and-migration", "Report compatibility")}</p>
+  </section>
+  <section class="inspector" aria-labelledby="measurements">
+    <div class="section-heading"><h2 id="measurements">Importing 1,000 planned deliveries</h2>
+      {a(page, REPO+"/blob/v0.2.0/docs/benchmarks.md", "Method and raw results")}</div>
+    <p>In ten alternating pairs on an Apple M2 with Go 1.27.5, median compact report import fell from
+      11.67 ms in v0.1.0 to 2.18 ms in the v0.2.0 candidate. Median allocated bytes fell 78.5%.
+      Encoding the same large report took about 2.3% longer. These measurements cover local components only.
+      Release builds use Go 1.26.12.</p>
   </section>
 </main>
 """
@@ -406,6 +464,7 @@ def main():
     assets = ["site.css", "mark-dark.svg", "mark-light.svg", "wordmark-dark.svg",
               "wordmark-light.svg", "favicon.svg", "favicon-16.png", "favicon-32.png",
               "race-buggy.png", "race-fixed.png"]
+    assets.extend(f"workbench/{key}.png" for key in (*VIEWS, "mobile"))
     for path in (*DOWNLOADS, *(f"assets/{name}" for name in assets)):
         destination = DIST / path
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -420,7 +479,8 @@ def documentation(name, page, evidence):
         "cli": [(CLI, None)],
         "scheduling": [(ARCH, "Planning, delivery, and reporting")],
         "assertions": [(ARCH, "Verification")],
-        "reports": [(REPORT, ""), (REPORT, "JSON schema v1")],
+        "reports": [(REPORT, ""), (REPORT, "JSON schema v1"), (REPORT, "Version 2 and migration"),
+                    (REPORT, "Diff and summary JSON version 1")],
         "replay": [(REPORT, "Replay"), (REPORT, "JSON reports and replay")],
         "inspector": [(REPORT, "Inspect a report locally"), (ARCH, "Local report inspector")],
         "architecture": [(ARCH, ""), (ARCH, "Target policy"), (ARCH, "Demo backend")],

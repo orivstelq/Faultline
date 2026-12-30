@@ -1,6 +1,6 @@
 # Faultline CLI
 
-`faultline help <command>` or `faultline <command> --help` shows command-specific usage for `run`, `plan`, `replay`, `demo`, and `ui`. The top-level help and version commands also accept `--help` and `--version`.
+`faultline help <command>` or `faultline <command> --help` shows command-specific usage for `run`, `plan`, `replay`, `demo`, `ui`, `diff` and `summarize`. The top-level help and version commands also accept `--help` and `--version`.
 
 | Flag | Behavior |
 | --- | --- |
@@ -8,7 +8,7 @@
 | `--format text\|json` | Choose stdout format. `plan` defaults to JSON. `run` and `replay` default to text. |
 | `--report FILE` | For `run`, `plan`, and `replay`, write a [new report file](reporting.md) on Unix. For `ui`, load a report at startup. |
 | `--from REPORT` | Required for `replay`. Check the saved plan against the supplied scenario before delivery. |
-| `--mode MODE` | Choose the bundled demo backend. The default is `fixed`. |
+| `--mode MODE` | Choose the bundled demo backend. The default is `fixed`. Also accepts `buggy`, `race-buggy`, `race-fixed`, `inventory`, `oversell`, `fulfillment` and `stalled`. |
 | `--port PORT` | Listen on IPv4 loopback. `demo` defaults to 8080 and `ui` defaults to 0. Port 0 lets the OS choose. |
 | `--open` | Ask the system to open the inspector URL in a browser. |
 
@@ -23,3 +23,18 @@ Summaries go to stdout. Usage, setup, and validation diagnostics go to stderr.
 | `2` | Invalid CLI usage. |
 | `3` | Verification `FAIL` from a delivery status or state assertion mismatch. |
 | `130` | Delivery or verification canceled, including by Ctrl+C. |
+
+## Offline investigation
+
+```sh
+faultline diff base.json candidate.json
+faultline summarize base.json candidate.json
+faultline summarize base.json candidate.json --format junit
+faultline summarize base.json candidate.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+Use explicit regular files, each at most 2 MiB. No command here contacts the scenario service. Diff emits JSON and returns 0 for a completed comparison, including differences and incompatible plans. Check the change field in automation. Summarize accepts 1–32 paths, keeps argument order and counts repeated inputs separately. Its optional format goes last. JSON is the default. Both commands return 2 for usage, 1 for invalid input or output failure and 130 for handled cancellation during import.
+
+Summary returns 3 for any failed verification, otherwise 1 for incomplete or incompatible evidence or a mix of PASS and NOT_EVALUATED. All PASS or all unevaluated with no incomplete runs returns 0. Counts can overlap. Inspect the verdict when checks are mandatory. Inputs with an unsupported schema or planner appear by one-based index in incompatible. Malformed files stop the command. JSON reports remain authoritative.
+
+JUnit emits one testcase per input. FAIL becomes failure, INCONCLUSIVE or incompatible evidence becomes error, and NOT_EVALUATED becomes skipped unless execution was incomplete, which becomes error. PASS has no error element. A mixed pass/skip suite can therefore exit 1 even if the XML consumer accepts skips. Markdown uses a fixed table, enumerated states and validated IDs inside code spans. Neither export copies filenames or arbitrary build strings. Preserve the command status in CI when collecting summaries.

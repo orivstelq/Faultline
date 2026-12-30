@@ -132,12 +132,16 @@ func newHandler(host string, initial *report.Report, filename string) (http.Hand
 			http.NotFound(w, r)
 			return
 		}
-		if path == "/api/validate" {
+		if path == "/api/validate" || path == "/api/compare" {
 			if allowMethod(w, r, http.MethodPost) {
 				select {
 				case slots <- struct{}{}:
 					defer func() { <-slots }()
-					validate(w, r)
+					if path == "/api/compare" {
+						compare(w, r, initial)
+					} else {
+						validate(w, r)
+					}
 				default:
 					http.Error(w, "report inspector is busy", http.StatusServiceUnavailable)
 				}
@@ -203,4 +207,33 @@ func validate(w http.ResponseWriter, r *http.Request) {
 		encoder.SetIndent("", "  ")
 		_ = encoder.Encode(value)
 	}
+}
+
+// The body contains two original file byte streams. A zero base length
+// selects the validated startup report. Never accept a filesystem path.
+func compare(w http.ResponseWriter, r *http.Request, initial *report.Report) {
+	fail := func() { http.Error(w, "invalid comparison input", http.StatusBadRequest) }
+	n, err := strconv.Atoi(r.Header.Get("X-Base-Bytes"))
+	if err != nil || n < 0 || n > report.MaxBytes || r.Header.Get("Content-Type") != "application/octet-stream" || r.Header.Get("Content-Encoding") != "" {
+		fail()
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, int64(n+report.MaxBytes+1))
+	base := initial
+	if n > 0 {
+		stream := &io.LimitedReader{R: r.Body, N: int64(n)}
+		v, err := report.Read(r.Context(), stream)
+		if err != nil || stream.N != 0 {
+			fail()
+			return
+		}
+		base = &v
+	}
+	candidate, err := report.Read(r.Context(), r.Body)
+	if err != nil || base == nil {
+		fail()
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(report.Compare(*base, candidate))
 }

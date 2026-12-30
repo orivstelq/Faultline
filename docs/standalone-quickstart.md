@@ -4,7 +4,7 @@ Run these commands from the extracted archive directory. The executable, license
 
 ## Check the executable and plan
 
-Use these commands on Linux or with an approved internal macOS candidate.
+Use these commands on Linux.
 
 ```sh
 ./faultline version
@@ -20,7 +20,7 @@ Use PowerShell on Windows.
 .\faultline.exe plan examples/seeded-delays.yaml
 ```
 
-Planning makes zero target connections. Windows binaries are unsigned and may be blocked by application controls. macOS archives are internal candidates without Developer ID signing or notarization. Follow your local policy for either platform.
+Planning makes zero target connections. Windows binaries are unsigned and may be blocked by application controls. For macOS, install from source with `go install github.com/orivstelq/faultline/cmd/faultline@v0.2.0`. Follow your local policy for either platform.
 
 ## Run a demo and inspect its result
 
@@ -51,3 +51,9 @@ On Windows, start the demo with `.\faultline.exe demo --mode fixed --port 8082` 
 ```
 
 `Set-Content` can overwrite an existing file. When the inspector starts, open its printed loopback address. Stop the demo and inspector with Ctrl+C.
+
+## Investigate a business-state change
+
+Start `./faultline demo --mode inventory --port 8084`. Use the private report directory above. Run `./faultline run examples/inventory.yaml --report "$report_dir/base.json"` in another terminal. Stop the demo and start a fresh instance with `--mode oversell` on the same port. Repeat the run with a new filename `candidate.json`. Expect exit 3 despite successful HTTP responses. Compare with `./faultline diff "$report_dir/base.json" "$report_dir/candidate.json"`.
+
+For a separate exercise, start `./faultline demo --mode fulfillment --port 8085` and run `./faultline run examples/fulfillment.yaml`. A fresh `stalled` backend leaves completion unresolved, normally reaching the eight-sample limit and exiting 1. Use the Windows JSON capture method above where needed. Use fictional, isolated data throughout.
