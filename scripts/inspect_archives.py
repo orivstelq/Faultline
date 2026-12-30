@@ -55,7 +55,7 @@ def inspect(directory):
                 elif data != (ROOT / ASSETS[name[len(base)+1:]]).read_bytes():
                     raise ValueError("wrong asset")
         print(path.name, path.stat().st_size, "bytes, members and architecture verified")
-    if sorted(expected) != manifest:
+    if sorted(expected, key=lambda row: row.split()[1]) != manifest:
         raise ValueError("manifest mismatch")
 
 
