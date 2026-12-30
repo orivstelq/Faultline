@@ -1,0 +1,11 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkCompare-8   	    6171	     28093 ns/op	  193409 B/op	      19 allocs/op
+BenchmarkCompare-8   	    6986	     26510 ns/op	  193408 B/op	      19 allocs/op
+BenchmarkCompare-8   	    7402	     26667 ns/op	  193408 B/op	      19 allocs/op
+BenchmarkCompare-8   	    7100	     26969 ns/op	  193409 B/op	      19 allocs/op
+BenchmarkCompare-8   	    6969	     26912 ns/op	  193408 B/op	      19 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.091s

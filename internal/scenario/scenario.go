@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"reflect"
 	"strconv"
 	"time"
 
@@ -134,9 +135,10 @@ func Parse(r io.Reader) (Scenario, error) {
 		return s, err
 	}
 
-	dec = yaml.NewDecoder(bytes.NewReader(data))
-	dec.KnownFields(true)
-	if err := dec.Decode(&s); err != nil {
+	if !knownFields(doc.Content[0], reflect.TypeFor[Scenario]()) {
+		return Scenario{}, errors.New("scenario has an unknown field or invalid field type")
+	}
+	if err := doc.Decode(&s); err != nil {
 		var fieldErr fieldError
 		if errors.As(err, &fieldErr) {
 			return Scenario{}, fieldErr
@@ -220,4 +222,40 @@ func checkNode(n *yaml.Node, depth int, location yamlLocation) error {
 		}
 	}
 	return nil
+}
+
+// Node.Decode has no KnownFields option. Check every struct mapping against
+// the same YAML tags before reuse. Headers are free-form maps. Assertion
+// mappings are checked by StateAssertion.UnmarshalYAML.
+func knownFields(node *yaml.Node, t reflect.Type) bool {
+	if t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if node.Kind == yaml.SequenceNode && t.Kind() == reflect.Slice {
+		for _, child := range node.Content {
+			if !knownFields(child, t.Elem()) {
+				return false
+			}
+		}
+	}
+	if node.Kind != yaml.MappingNode || t.Kind() != reflect.Struct || t == reflect.TypeFor[StateAssertion]() {
+		return true
+	}
+	for i := 0; i < len(node.Content); i += 2 {
+		found := false
+		for j := 0; j < t.NumField(); j++ {
+			f := t.Field(j)
+			if f.Tag.Get("yaml") == node.Content[i].Value {
+				if !knownFields(node.Content[i+1], f.Type) {
+					return false
+				}
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }

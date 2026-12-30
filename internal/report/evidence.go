@@ -28,6 +28,9 @@ func (r Report) validMetadata() bool {
 	seen := map[string]bool{}
 	completion := false
 	for _, a := range v.Assertions {
+		if a.Outcome == "missing" && (a.Operator == "exists" || a.Operator == "absent") {
+			return false
+		}
 		if !scenario.IsOperator(a.Operator) || (a.Role != "invariant" && a.Role != "completion") {
 			return false
 		}
@@ -43,6 +46,9 @@ func (r Report) validMetadata() bool {
 		return false
 	}
 	if e.StateReason == "delivery_status_mismatch" || !validVerificationReason(e.StateReason) && !extendedReason(e.StateReason) {
+		return false
+	}
+	if len(v.Assertions) == 0 && r.Outcome == execute.Completed && e.StateReason != "" {
 		return false
 	}
 	if r.Outcome != execute.Completed || len(v.Assertions) == 0 {
@@ -86,6 +92,12 @@ func (r Report) validState(c Counts, read, skipped, noResponse bool) bool {
 	verdict := execute.Inconclusive
 	sample := read && e.Samples > 0 && e.Attempts == e.Samples
 	all := c.Assertions.NotEvaluated == 0
+	if !all && sample {
+		op := v.Assertions[len(v.Assertions)-c.Assertions.NotEvaluated].Operator
+		if op != "gt" && op != "gte" && op != "lt" && op != "lte" {
+			return false
+		}
+	}
 	switch reason {
 	case "":
 		if !sample {

@@ -1,0 +1,240 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    5589	     29839 ns/op	   22698 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  256119	       716.2 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   19299	      9284 ns/op	    6494 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   14961	     11984 ns/op	   10089 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   67328	      2684 ns/op	    2177 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      82	   2237529 ns/op	 1415455 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1489	    115700 ns/op	   87877 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      81	   2156050 ns/op	 2550902 B/op	     109 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      62	   2789489 ns/op	 3476072 B/op	     117 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     301	    616438 ns/op	  330608 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.968s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   13546	     13119 ns/op	   23011 B/op	     268 allocs/op
+BenchmarkTyped-8    	  991917	       187.4 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.514s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    5912	     27555 ns/op	   22698 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  257191	       707.4 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   19719	      9203 ns/op	    6491 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   15235	     11879 ns/op	   10082 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   67110	      2682 ns/op	    2177 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      91	   2174672 ns/op	 1415500 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1543	    118724 ns/op	   87876 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      78	   2208115 ns/op	 2687936 B/op	     112 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      64	   2823546 ns/op	 3467180 B/op	     116 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     296	    602699 ns/op	  330777 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.944s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   10831	     14235 ns/op	   23010 B/op	     268 allocs/op
+BenchmarkTyped-8    	 1000000	       183.4 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.608s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    6254	     27940 ns/op	   22698 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  254734	       732.5 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   18429	      9691 ns/op	    6491 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   14595	     12275 ns/op	   10085 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   66708	      2744 ns/op	    2176 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      80	   2321836 ns/op	 1415478 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1555	    116466 ns/op	   87877 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      81	   2221072 ns/op	 2722698 B/op	     114 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      60	   2726345 ns/op	 3278408 B/op	     108 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     302	    594052 ns/op	  325471 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.937s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   13654	     13033 ns/op	   23010 B/op	     268 allocs/op
+BenchmarkTyped-8    	  994726	       184.0 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.510s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    6038	     28538 ns/op	   22699 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  257986	       710.7 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   19418	      9261 ns/op	    6490 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   15123	     11876 ns/op	   10088 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   66690	      2682 ns/op	    2176 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      76	   2302643 ns/op	 1415450 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1239	    125876 ns/op	   87878 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      72	   2306122 ns/op	 2546029 B/op	     108 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      57	   2900304 ns/op	 3296567 B/op	     111 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     262	    647302 ns/op	  332129 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.885s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   13994	     12640 ns/op	   23010 B/op	     268 allocs/op
+BenchmarkTyped-8    	  964694	       186.5 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.504s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    5905	     28871 ns/op	   22697 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  257152	       705.1 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   19636	      9211 ns/op	    6491 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   15426	     11678 ns/op	   10082 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   67610	      2654 ns/op	    2177 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      91	   2133622 ns/op	 1415493 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1593	    114762 ns/op	   87876 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      73	   2182582 ns/op	 2617216 B/op	     111 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      61	   2770172 ns/op	 3138931 B/op	     107 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     298	    597217 ns/op	  325542 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.930s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   12892	     13203 ns/op	   23010 B/op	     268 allocs/op
+BenchmarkTyped-8    	  978459	       183.0 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.505s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    5992	     28642 ns/op	   22697 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  244167	       703.7 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   19543	      9162 ns/op	    6490 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   15447	     11625 ns/op	   10082 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   67917	      2665 ns/op	    2176 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      90	   2135995 ns/op	 1415435 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1609	    114768 ns/op	   87881 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      82	   2188799 ns/op	 2613990 B/op	     110 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      58	   2779805 ns/op	 3308638 B/op	     112 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     298	    599720 ns/op	  325542 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.940s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   12648	     13311 ns/op	   23009 B/op	     268 allocs/op
+BenchmarkTyped-8    	  997944	       182.5 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.508s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    5982	     28888 ns/op	   22697 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  250598	       706.9 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   19784	      9105 ns/op	    6490 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   15385	     11677 ns/op	   10084 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   67764	      2647 ns/op	    2177 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      76	   2128447 ns/op	 1415485 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1597	    116951 ns/op	   87876 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      81	   2121961 ns/op	 2512603 B/op	     107 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      62	   2749855 ns/op	 3401309 B/op	     114 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     303	    596392 ns/op	  325459 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.926s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   12182	     13434 ns/op	   23010 B/op	     268 allocs/op
+BenchmarkTyped-8    	  989259	       185.6 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.507s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    5952	     28960 ns/op	   22698 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  251948	       712.3 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   19518	      9160 ns/op	    6490 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   15421	     11669 ns/op	   10083 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   67730	      2650 ns/op	    2176 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      86	   2133338 ns/op	 1415531 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1600	    113163 ns/op	   87877 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      81	   2137478 ns/op	 2531898 B/op	     108 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      66	   2783042 ns/op	 3669348 B/op	     120 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     303	    592709 ns/op	  325459 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.949s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   12258	     13426 ns/op	   23010 B/op	     268 allocs/op
+BenchmarkTyped-8    	 1000000	       181.1 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.510s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    5913	     29189 ns/op	   22698 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  244028	       724.0 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   19371	      9258 ns/op	    6491 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   15223	     11812 ns/op	   10086 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   67708	      2674 ns/op	    2176 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      90	   2129580 ns/op	 1415508 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1592	    114239 ns/op	   87877 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      82	   2143871 ns/op	 2557742 B/op	     109 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      56	   2755487 ns/op	 3366898 B/op	     112 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     300	    595650 ns/op	  320376 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.933s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   12481	     13309 ns/op	   23010 B/op	     268 allocs/op
+BenchmarkTyped-8    	  979168	       182.4 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.504s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/report
+cpu: Apple M2
+BenchmarkWorkbench/2/Parse-8         	    6180	     28366 ns/op	   22698 B/op	     275 allocs/op
+BenchmarkWorkbench/2/Plan-8          	  253514	       715.1 ns/op	     520 B/op	       6 allocs/op
+BenchmarkWorkbench/2/Import-8        	   19482	      9247 ns/op	    6490 B/op	      20 allocs/op
+BenchmarkWorkbench/2/Pretty-8        	   15138	     11879 ns/op	   10086 B/op	      22 allocs/op
+BenchmarkWorkbench/2/Encode-8        	   66966	      2669 ns/op	    2177 B/op	       3 allocs/op
+BenchmarkWorkbench/1000/Parse-8      	      90	   2267408 ns/op	 1415520 B/op	   20268 allocs/op
+BenchmarkWorkbench/1000/Plan-8       	    1572	    114010 ns/op	   87877 B/op	      11 allocs/op
+BenchmarkWorkbench/1000/Import-8     	      79	   2186860 ns/op	 2615455 B/op	     111 allocs/op
+BenchmarkWorkbench/1000/Pretty-8     	      62	   2803917 ns/op	 3476234 B/op	     117 allocs/op
+BenchmarkWorkbench/1000/Encode-8     	     302	    594970 ns/op	  325475 B/op	       3 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	1.979s
+goos: darwin
+goarch: arm64
+pkg: github.com/orivstelq/faultline/internal/execute
+cpu: Apple M2
+BenchmarkNested-8   	   13545	     12960 ns/op	   23009 B/op	     268 allocs/op
+BenchmarkTyped-8    	  972228	       182.1 ns/op	      80 B/op	       2 allocs/op
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	0.507s

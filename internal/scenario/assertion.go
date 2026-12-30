@@ -3,6 +3,7 @@ package scenario
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -100,26 +101,39 @@ func validAssertionScalar(value any) bool {
 	}
 }
 
+// Validate without allocating a token slice when the caller only needs syntax.
+func validPointer(path string) bool {
+	if path == "" {
+		return true
+	}
+	if path[0] != '/' || !utf8.ValidString(path) {
+		return false
+	}
+	for i := 1; i < len(path); i++ {
+		if path[i] == '~' {
+			i++
+			if i == len(path) || (path[i] != '0' && path[i] != '1') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // PointerTokens decodes the string representation of an RFC 6901 JSON Pointer.
 func PointerTokens(path string) ([]string, bool) {
 	if path == "" {
 		return nil, true
 	}
-	if path[0] != '/' || !utf8.ValidString(path) {
+	if !validPointer(path) {
 		return nil, false
 	}
 	tokens := strings.Split(path[1:], "/")
 	for i, token := range tokens {
-		for j := 0; j < len(token); j++ {
-			if token[j] == '~' {
-				j++
-				if j == len(token) || (token[j] != '0' && token[j] != '1') {
-					return nil, false
-				}
-			}
+		if strings.Contains(token, "~") {
+			// Decode ~1 before ~0 so ~01 yields a literal ~1.
+			tokens[i] = strings.ReplaceAll(strings.ReplaceAll(token, "~1", "/"), "~0", "~")
 		}
-		// Decode ~1 before ~0 so ~01 yields a literal ~1.
-		tokens[i] = strings.ReplaceAll(strings.ReplaceAll(token, "~1", "/"), "~0", "~")
 	}
 	return tokens, true
 }
@@ -149,12 +163,20 @@ func (a StateAssertion) Op() string {
 	return a.Operator
 }
 
-func IsOperator(op string) bool {
-	switch op {
-	case "equals", "not_equals", "gt", "gte", "lt", "lte", "exists", "absent", "length":
-		return true
+var operators = []string{"equals", "not_equals", "gt", "gte", "lt", "lte", "exists", "absent", "length"}
+
+func IsOperator(op string) bool { return slices.Contains(operators, op) }
+
+// One bit per operator and role lets validation share the path key.
+func (a StateAssertion) bit() uint32 {
+	i := slices.Index(operators, a.Op())
+	if i < 0 {
+		return 0
 	}
-	return false
+	if a.Completion {
+		i += len(operators)
+	}
+	return 1 << i
 }
 
 func OrderedNumber(n json.Number) bool {

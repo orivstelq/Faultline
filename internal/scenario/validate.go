@@ -82,15 +82,11 @@ func (s Scenario) Validate() error {
 	if s.Extended() && len(s.StateAssertions) > 1024 {
 		return errors.New("extended verification supports at most 1024 assertions")
 	}
-	type check struct {
-		path, op   string
-		completion bool
-	}
-	seen := make(map[check]bool, len(s.StateAssertions))
+	seen := make(map[string]uint32, len(s.StateAssertions))
 	ids := map[string]bool{}
 	completion := false
 	for i, a := range s.StateAssertions {
-		if _, ok := PointerTokens(a.Path); !ok {
+		if !validPointer(a.Path) {
 			return fmt.Errorf("state assertion %d has an invalid JSON Pointer", i+1)
 		}
 		if a.PublicID != "" {
@@ -99,11 +95,11 @@ func (s Scenario) Validate() error {
 			}
 			ids[a.PublicID] = true
 		}
-		key := check{a.Path, a.Op(), a.Completion}
-		if seen[key] {
+		bit := a.bit()
+		if seen[a.Path]&bit != 0 {
 			return fmt.Errorf("state assertion %d repeats a JSON Pointer and operator", i+1)
 		}
-		seen[key] = true
+		seen[a.Path] |= bit
 		if !a.validOperand() {
 			return fmt.Errorf("state assertion %d has an invalid operand", i+1)
 		}

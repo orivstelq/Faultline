@@ -1,0 +1,71 @@
+File: bench.test
+Type: alloc_space
+Time: 2026-12-29 20:57:49 CST
+Showing nodes accounting for 1.75GB, 97.68% of 1.79GB total
+Dropped 81 nodes (cum <= 0.01GB)
+      flat  flat%   sum%        cum   cum%
+    0.44GB 24.33% 24.33%     0.46GB 25.91%  go.yaml.in/yaml/v3.(*parser).node
+    0.32GB 17.85% 42.18%     0.46GB 25.80%  github.com/orivstelq/faultline/internal/jsondoc.readValue
+    0.30GB 16.84% 59.02%     0.38GB 21.23%  reflect.deepValueEqual
+    0.12GB  6.60% 65.61%     0.13GB  7.53%  encoding/json/v2.makeStructArshaler.func2
+    0.10GB  5.32% 70.93%     0.10GB  5.32%  io.ReadAll
+    0.09GB  5.05% 75.98%     0.09GB  5.05%  reflect.unsafe_New
+    0.09GB  4.97% 80.95%     0.14GB  7.94%  encoding/json.(*Decoder).Token
+    0.07GB  3.71% 84.66%     0.07GB  3.71%  go.yaml.in/yaml/v3.read
+    0.05GB  2.87% 87.53%     0.05GB  2.87%  encoding/json/jsontext.Token.String (inline)
+    0.04GB  2.38% 89.91%     0.59GB 32.77%  go.yaml.in/yaml/v3.(*parser).parseChild (inline)
+    0.04GB  2.04% 91.94%     0.04GB  2.04%  reflect.growslice
+    0.03GB  1.53% 93.47%     0.03GB  1.58%  go.yaml.in/yaml/v3.resolve
+    0.03GB  1.49% 94.97%     0.03GB  1.49%  bytes.Clone (inline)
+    0.01GB  0.78% 95.75%     0.03GB  1.49%  github.com/orivstelq/faultline/internal/scenario.Scenario.Validate
+    0.01GB  0.71% 96.46%     0.01GB  0.71%  strings.genSplit
+    0.01GB  0.66% 97.12%     0.39GB 21.87%  go.yaml.in/yaml/v3.(*parser).scalar
+    0.01GB  0.56% 97.68%     0.01GB  0.56%  reflect.unsafe_NewArray
+         0     0% 97.68%     0.16GB  9.05%  encoding/json.Marshal (inline)
+         0     0% 97.68%     0.04GB  2.09%  encoding/json.Unmarshal (inline)
+         0     0% 97.68%     0.16GB  9.05%  encoding/json/v2.Marshal
+         0     0% 97.68%     0.04GB  2.09%  encoding/json/v2.Unmarshal
+         0     0% 97.68%     0.02GB  0.93%  encoding/json/v2.makeIntArshaler.func1
+         0     0% 97.68%     0.13GB  7.53%  encoding/json/v2.makeSliceArshaler.func2
+         0     0% 97.68%     0.04GB  2.04%  encoding/json/v2.makeSliceArshaler.func3
+         0     0% 97.68%     0.04GB  2.09%  encoding/json/v2.makeStructArshaler.func3
+         0     0% 97.68%     0.13GB  7.53%  encoding/json/v2.marshalEncode
+         0     0% 97.68%     0.04GB  2.09%  encoding/json/v2.unmarshalDecode
+         0     0% 97.68%     0.46GB 25.82%  github.com/orivstelq/faultline/internal/jsondoc.Parse
+         0     0% 97.68%     0.66GB 37.15%  github.com/orivstelq/faultline/internal/report.BenchmarkWorkbench.func1.1
+         0     0% 97.68%     1.11GB 62.27%  github.com/orivstelq/faultline/internal/report.BenchmarkWorkbench.func1.3
+         0     0% 97.68%     1.11GB 62.27%  github.com/orivstelq/faultline/internal/report.Read
+         0     0% 97.68%     1.04GB 58.29%  github.com/orivstelq/faultline/internal/report.decode
+         0     0% 97.68%     0.67GB 37.21%  github.com/orivstelq/faultline/internal/scenario.Parse
+         0     0% 97.68%     0.01GB  0.71%  github.com/orivstelq/faultline/internal/scenario.PointerTokens
+         0     0% 97.68%     0.61GB 34.31%  go.yaml.in/yaml/v3.(*Decoder).Decode
+         0     0% 97.68%     0.03GB  1.44%  go.yaml.in/yaml/v3.(*decoder).document (inline)
+         0     0% 97.68%     0.03GB  1.44%  go.yaml.in/yaml/v3.(*decoder).mapping
+         0     0% 97.68%     0.03GB  1.44%  go.yaml.in/yaml/v3.(*decoder).mappingStruct
+         0     0% 97.68%     0.03GB  1.44%  go.yaml.in/yaml/v3.(*decoder).sequence
+         0     0% 97.68%     0.03GB  1.44%  go.yaml.in/yaml/v3.(*decoder).unmarshal
+         0     0% 97.68%     0.59GB 32.77%  go.yaml.in/yaml/v3.(*parser).document
+         0     0% 97.68%     0.59GB 32.77%  go.yaml.in/yaml/v3.(*parser).mapping
+         0     0% 97.68%     0.59GB 32.85%  go.yaml.in/yaml/v3.(*parser).parse
+         0     0% 97.68%     0.07GB  3.82%  go.yaml.in/yaml/v3.(*parser).peek
+         0     0% 97.68%     0.58GB 32.50%  go.yaml.in/yaml/v3.(*parser).sequence
+         0     0% 97.68%     0.07GB  3.90%  go.yaml.in/yaml/v3.peek_token
+         0     0% 97.68%     0.07GB  3.90%  go.yaml.in/yaml/v3.yaml_parser_fetch_more_tokens
+         0     0% 97.68%     0.07GB  3.90%  go.yaml.in/yaml/v3.yaml_parser_fetch_next_token
+         0     0% 97.68%     0.07GB  3.74%  go.yaml.in/yaml/v3.yaml_parser_fetch_plain_scalar
+         0     0% 97.68%     0.07GB  3.90%  go.yaml.in/yaml/v3.yaml_parser_parse
+         0     0% 97.68%     0.07GB  3.82%  go.yaml.in/yaml/v3.yaml_parser_parse_block_sequence_entry
+         0     0% 97.68%     0.07GB  3.71%  go.yaml.in/yaml/v3.yaml_parser_scan_plain_scalar
+         0     0% 97.68%     0.07GB  3.90%  go.yaml.in/yaml/v3.yaml_parser_state_machine
+         0     0% 97.68%     0.02GB  1.37%  reflect.(*MapIter).Key
+         0     0% 97.68%     0.02GB  1.28%  reflect.(*MapIter).Value
+         0     0% 97.68%     0.38GB 21.23%  reflect.DeepEqual
+         0     0% 97.68%     0.01GB  0.56%  reflect.MakeSlice
+         0     0% 97.68%     0.01GB  0.66%  reflect.New
+         0     0% 97.68%     0.04GB  2.04%  reflect.Value.Grow
+         0     0% 97.68%     0.03GB  1.75%  reflect.Value.MapIndex
+         0     0% 97.68%     0.04GB  2.04%  reflect.Value.grow
+         0     0% 97.68%     0.08GB  4.40%  reflect.copyVal
+         0     0% 97.68%     0.01GB  0.71%  strings.Split (inline)
+         0     0% 97.68%     1.78GB 99.74%  testing.(*B).run1.func1
+         0     0% 97.68%     1.78GB 99.74%  testing.(*B).runN

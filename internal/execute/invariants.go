@@ -71,8 +71,11 @@ func compare(a scenario.StateAssertion, actual any, found bool) AssertionOutcome
 		if !scenario.OrderedNumber(n) {
 			return ""
 		}
-		x, _ := new(big.Rat).SetString(string(n))
-		y, _ := new(big.Rat).SetString(string(a.Equals.(json.Number)))
+		x, validX := new(big.Rat).SetString(string(n))
+		y, validY := new(big.Rat).SetString(string(a.Equals.(json.Number)))
+		if !validX || !validY {
+			return ""
+		}
 		c := x.Cmp(y)
 		switch op {
 		case "lt":

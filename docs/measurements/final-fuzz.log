@@ -1,0 +1,42 @@
+scenario:Scenario
+fuzz: elapsed: 0s, gathering baseline coverage: 0/4 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 4/4 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 1247 (416/sec), new interesting: 7 (total: 11)
+fuzz: elapsed: 5s, execs: 1247 (0/sec), new interesting: 7 (total: 11)
+PASS
+ok  	github.com/orivstelq/faultline/internal/scenario	5.171s
+scenario:Pointer
+fuzz: elapsed: 0s, gathering baseline coverage: 0/28 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 28/28 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 42476 (14149/sec), new interesting: 11 (total: 39)
+fuzz: elapsed: 5s, execs: 42476 (0/sec), new interesting: 11 (total: 39)
+PASS
+ok  	github.com/orivstelq/faultline/internal/scenario	5.107s
+jsondoc:Document
+fuzz: elapsed: 0s, gathering baseline coverage: 0/193 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 193/193 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 200965 (66979/sec), new interesting: 59 (total: 252)
+fuzz: elapsed: 4s, execs: 271597 (65585/sec), new interesting: 93 (total: 286)
+PASS
+ok  	github.com/orivstelq/faultline/internal/jsondoc	4.243s
+report:Report
+fuzz: elapsed: 0s, gathering baseline coverage: 0/3 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 3/3 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 2182 (727/sec), new interesting: 2 (total: 5)
+fuzz: elapsed: 5s, execs: 2182 (0/sec), new interesting: 2 (total: 5)
+PASS
+ok  	github.com/orivstelq/faultline/internal/report	5.251s
+execute:NumbersEqual
+fuzz: elapsed: 0s, gathering baseline coverage: 0/62 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 62/62 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 58987 (19649/sec), new interesting: 6 (total: 68)
+fuzz: elapsed: 4s, execs: 79281 (18736/sec), new interesting: 14 (total: 76)
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	4.283s
+execute:EquivalentDecimalForms
+fuzz: elapsed: 0s, gathering baseline coverage: 0/15 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 15/15 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 59974 (19987/sec), new interesting: 0 (total: 15)
+fuzz: elapsed: 4s, execs: 78750 (18504/sec), new interesting: 0 (total: 15)
+PASS
+ok  	github.com/orivstelq/faultline/internal/execute	4.214s

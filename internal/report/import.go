@@ -1,6 +1,7 @@
 package report
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -50,22 +51,41 @@ func Read(ctx context.Context, source io.Reader) (Report, error) {
 }
 
 func decode(ctx context.Context, data []byte) (Report, error) {
-	raw, ok := jsondoc.Parse(ctx, data, 8)
 	var r Report
-	if !ok || json.Unmarshal(data, &r) != nil || r.SchemaVersion < 1 || r.PlannerVersion < 1 {
+	if ctx.Err() != nil || json.Unmarshal(data, &r) != nil || r.SchemaVersion < 1 || r.PlannerVersion < 1 {
 		return Report{}, errInvalid
 	}
 	if (r.SchemaVersion != SchemaVersion && r.SchemaVersion != 2) || r.PlannerVersion != execute.PlannerVersion {
+		if _, ok := jsondoc.Parse(ctx, data, 8); !ok {
+			return Report{}, errInvalid
+		}
 		return Report{}, ErrIncompatible
 	}
-	// Round-trip the typed shape to enforce exact field names, required fields,
-	// types and canonical integers independently of input key order.
+	// Equality to our own typed encoder proves exact field presence, spelling,
+	// scalar types, valid Unicode, no duplicate keys and bounded nesting.
+	// Compact removes only JSON whitespace. Reordered or differently escaped
+	// documents still need the original strict, order-independent check.
 	encoded, err := json.Marshal(r)
 	if err != nil {
 		return Report{}, errInvalid
 	}
-	canonical, ok := jsondoc.Parse(ctx, encoded, 8)
-	if !ok || !reflect.DeepEqual(raw, canonical) || !r.valid() {
+	if !bytes.Equal(encoded, bytes.Trim(data, " \r\t\n")) {
+		var compact bytes.Buffer
+		if json.Compact(&compact, data) != nil {
+			return Report{}, errInvalid
+		}
+		if !bytes.Equal(encoded, compact.Bytes()) {
+			raw, ok := jsondoc.Parse(ctx, data, 8)
+			if !ok {
+				return Report{}, errInvalid
+			}
+			canonical, ok := jsondoc.Parse(ctx, encoded, 8)
+			if !ok || !reflect.DeepEqual(raw, canonical) {
+				return Report{}, errInvalid
+			}
+		}
+	}
+	if ctx.Err() != nil || !r.valid() {
 		return Report{}, errInvalid
 	}
 	return r, nil

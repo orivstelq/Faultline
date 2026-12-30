@@ -68,3 +68,26 @@ func BenchmarkCompare(b *testing.B) {
 		Compare(a, a)
 	}
 }
+
+func TestReorderedAndEscaped(t *testing.T) {
+	r := named(t)
+	b, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(b, &fields) != nil {
+		t.Fatal()
+	}
+	reordered, _ := json.Marshal(fields)
+	data := bytes.Replace(reordered, []byte("unique"), []byte(`\u0075nique`), 1)
+	if _, err := Read(t.Context(), bytes.NewReader(data)); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"counts", "evidence", "verification", "plan"} {
+		d := append([]byte(`{"`+key+`":{},`), data[1:]...)
+		if _, err := Read(t.Context(), bytes.NewReader(d)); err == nil {
+			t.Error(key)
+		}
+	}
+}
