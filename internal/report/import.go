@@ -55,7 +55,7 @@ func decode(ctx context.Context, data []byte) (Report, error) {
 	if !ok || json.Unmarshal(data, &r) != nil || r.SchemaVersion < 1 || r.PlannerVersion < 1 {
 		return Report{}, errInvalid
 	}
-	if r.SchemaVersion != SchemaVersion || r.PlannerVersion != execute.PlannerVersion {
+	if (r.SchemaVersion != SchemaVersion && r.SchemaVersion != 2) || r.PlannerVersion != execute.PlannerVersion {
 		return Report{}, ErrIncompatible
 	}
 	// Round-trip the typed shape to enforce exact field names, required fields,
@@ -109,9 +109,12 @@ func validDelay(d time.Duration) bool { return d >= 0 && d <= 30*time.Second }
 func (r Report) valid() bool {
 	v := r.Verification
 	n := len(r.Plan.Entries)
+	if !r.validMetadata() {
+		return false
+	}
 	if strings.TrimSpace(r.FaultlineVersion) == "" || !r.Plan.valid() || len(r.Deliveries) != n || v.Assertions == nil || len(v.Assertions) > scenarioAssertionBound ||
 		r.PeakInFlight < 0 || r.PeakInFlight > r.Plan.Concurrency || r.MaxBatchDispatchSpread < 0 ||
-		!validStatus(v.Status) || !validVerificationReason(v.Reason) || (v.ReadComplete && execute.BlockedResponseStatus(v.Status) != "") {
+		!validStatus(v.Status) || !validVerificationReason(v.Reason) && !(r.SchemaVersion == 2 && extendedReason(v.Reason)) || (v.ReadComplete && execute.BlockedResponseStatus(v.Status) != "") {
 		return false
 	}
 	switch r.Outcome {
@@ -189,6 +192,9 @@ func (r Report) validVerification(counts Counts) bool {
 	evidenceRead := v.ReadComplete && v.Status >= 200 && v.Status < 300
 	if !unevaluated && !evidenceRead {
 		return false
+	}
+	if r.Evidence != nil && len(v.Assertions) > 0 {
+		return r.validState(counts, evidenceRead, unevaluated, noResponse)
 	}
 	if counts.StatusMismatches > 0 && v.Reason != "canceled" {
 		return v.Verdict == execute.Fail && v.Reason == "delivery_status_mismatch"

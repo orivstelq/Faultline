@@ -130,7 +130,7 @@ func TestReportValidation(t *testing.T) {
 		{name: "encoded body", mediaType: "application/json", encoding: "gzip", data: sample, code: 415},
 		{name: "invalid", mediaType: "application/json", data: []byte(`{"private-marker":"<img src=x onerror=alert(1)>"}`), code: 400},
 		{name: "contradictory", mediaType: "application/json", data: bytes.Replace(sample, []byte(`"verdict": "PASS"`), []byte(`"verdict": "FAIL"`), 1), code: 400},
-		{name: "incompatible", mediaType: "application/json", data: bytes.Replace(sample, []byte(`"schema_version": 1`), []byte(`"schema_version": 2`), 1), code: 422},
+		{name: "incompatible", mediaType: "application/json", data: bytes.Replace(sample, []byte(`"schema_version": 1`), []byte(`"schema_version": 3`), 1), code: 422},
 		{name: "oversized with length", mediaType: "application/json", data: bytes.Repeat([]byte(" "), report.MaxBytes+1), code: 413},
 		{name: "oversized stream", mediaType: "application/json", data: bytes.Repeat([]byte(" "), report.MaxBytes+1), chunked: true, code: 413},
 		{name: "max size stream", mediaType: "application/json", data: append(bytes.Repeat([]byte(" "), report.MaxBytes-len(sample)), sample...), chunked: true, code: 200},

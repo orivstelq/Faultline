@@ -47,6 +47,16 @@ func summary(r report.Report) string {
 		fmt.Fprintf(&out, " http_status=%d read_complete=%t", v.Status, v.ReadComplete)
 	}
 	out.WriteByte('\n')
+	if e := r.Evidence; e != nil {
+		fmt.Fprintf(&out, "%-12s  attempts=%d samples=%d", "observations", e.Attempts, e.Samples)
+		if e.First != nil {
+			fmt.Fprintf(&out, " first_sample_ns=%d last_sample_ns=%d", *e.First, *e.Last)
+		}
+		out.WriteByte('\n')
+		for _, a := range v.Assertions {
+			fmt.Fprintf(&out, "%-12s  id=%d public_id=%s operator=%s role=%s outcome=%s\n", "assertion", a.ID, a.PublicID, a.Operator, a.Role, a.Outcome)
+		}
+	}
 	if len(v.Assertions) != 0 {
 		fmt.Fprintf(&out, "%-12s  matched=%d mismatch=%d missing=%d not_evaluated=%d\n",
 			"assertions", c.Assertions.Matched, c.Assertions.Mismatched, c.Assertions.Missing, c.Assertions.NotEvaluated)

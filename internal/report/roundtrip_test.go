@@ -137,6 +137,12 @@ request:
 					t.Fatal(err)
 				}
 				r := New(s, result)
+				extended, err := scenario.Parse(strings.NewReader("public_scenario: contract\n" + input))
+				if err != nil {
+					t.Fatal(err)
+				}
+				roundTrip(t, New(extended, result))
+				roundTrip(t, Planned(extended, result.Plan))
 				verdict, reason, exit := tt.verdict, tt.reason, tt.exit
 				switch {
 				case status.config == "":

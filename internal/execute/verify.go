@@ -20,6 +20,7 @@ const (
 )
 
 type VerificationResult struct {
+	StateReason       string
 	Attempts, Samples int
 	First, Last       time.Duration
 	Verdict           Verdict
