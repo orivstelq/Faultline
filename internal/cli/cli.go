@@ -15,12 +15,12 @@ Usage:
   faultline help
   faultline version
   faultline diff BASE_REPORT CANDIDATE_REPORT
-  faultline summarize REPORT...
+  faultline summarize REPORT... [--format json|junit|markdown]
   faultline run <scenario> [--dry-run] [--format text|json] [--report FILE]
   faultline plan <scenario> [--format text|json] [--report FILE]
   faultline replay <scenario> --from REPORT [--format text|json] [--report FILE]
   faultline ui [--report FILE] [--port PORT] [--open]
-  faultline demo [--mode buggy|fixed|race-buggy|race-fixed] [--port PORT]
+  faultline demo [--mode buggy|fixed|race-buggy|race-fixed|inventory|oversell|fulfillment|stalled] [--port PORT]
 
 Use faultline run --help for command details.
 `

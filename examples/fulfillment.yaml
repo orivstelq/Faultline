@@ -1,0 +1,20 @@
+version: 1
+public_scenario: fulfillment
+target: http://127.0.0.1:8085
+request:
+  method: POST
+  path: /order-events
+  expected_statuses: [200, 201]
+  headers: {Content-Type: application/json}
+  body: '{"event_id":"parcel-17"}'
+execution:
+  request_count: 2
+  concurrency: 1
+  limits: {request_timeout: 1s, overall_timeout: 3s, max_response_bytes: 4096}
+verification:
+  path: /state
+  settle: {interval: 30ms, deadline: 1s}
+state_assertions:
+  - {public_id: one-order, path: /orders, equals: 1}
+  - {public_id: deliveries-recorded, path: /received, equals: 2}
+  - {public_id: parcel-fulfilled, role: completion, path: /fulfilled, equals: true}

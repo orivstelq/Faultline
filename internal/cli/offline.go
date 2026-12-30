@@ -11,12 +11,21 @@ import (
 )
 
 const diffHelp = "Usage: faultline diff BASE_REPORT CANDIDATE_REPORT\n"
-const summarizeHelp = "Usage: faultline summarize REPORT... (1-32 reports)\n"
+const summarizeHelp = "Usage: faultline summarize REPORT... [--format json|junit|markdown] (1-32 reports)\n"
 
 func offline(ctx context.Context, command string, args []string, out, diag io.Writer) int {
 	help := scenarioHelp(command)
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
 		return write(out, diag, help)
+	}
+	format := "json"
+	if command == "summarize" && len(args) >= 2 && args[len(args)-2] == "--format" {
+		format = args[len(args)-1]
+		args = args[:len(args)-2]
+		if format != "json" && format != "junit" && format != "markdown" {
+			write(diag, diag, help)
+			return exitUsage
+		}
 	}
 	if len(args) < 1 || len(args) > 32 || command == "diff" && len(args) != 2 {
 		write(diag, diag, help)
@@ -62,6 +71,16 @@ func offline(ctx context.Context, command string, args []string, out, diag io.Wr
 		case execute.Inconclusive:
 			code = 1
 		}
+	}
+	if format != "json" {
+		data, err := export(result.(report.Summary), format)
+		if err != nil {
+			return diagnostic(diag, "could not encode summary")
+		}
+		if write(out, diag, string(data)) != 0 {
+			return exitFailure
+		}
+		return code
 	}
 	if json.NewEncoder(out).Encode(result) != nil {
 		return diagnostic(diag, "could not write output")
