@@ -11,10 +11,12 @@
 <body>
   <a class="skip-link" href="#main">Skip to report</a>
   <header class="toolbar" aria-label="Report toolbar">
-    <div class="app-name"><strong>faultline</strong> <span class="mono">{{FAULTLINE_VERSION}}</span></div>
+    <div class="app-name"><svg aria-hidden="true" viewBox="0 0 16 16" width="20" height="20"><path fill="currentColor" d="M1 1H15V3H1Z M1 5H7V7H1Z M9 5H15V7H9Z M1 9H10V11H1Z M12 9H15V11H12Z M1 13H15V15H1Z"/></svg><h1>faultline</h1> <span class="mono">{{FAULTLINE_VERSION}}</span></div>
     <span id="source" class="mono" data-startup-name="{{STARTUP_FILENAME}}"></span>
     <div class="toolbar-actions">
       <button type="button" id="choose">Open report</button>
+      <button id="compare" hidden>Compare report</button>
+      <input type="file" id="second" accept=".json,application/json" hidden>
       <button type="button" id="copy" hidden>Copy JSON</button>
     </div>
     <input type="file" id="file" accept=".json,application/json" hidden>
@@ -23,25 +25,33 @@
   <main id="main" tabindex="-1">
     <div id="status" class="notice" role="status" hidden></div>
     <div id="drop-target" class="drop-target" hidden aria-hidden="true">Drop JSON report</div>
-    <p id="empty" class="empty">No report loaded.</p>
+    <p id="empty" class="empty">Open or drop a local Faultline report to inspect client observations.</p>
 
     <div id="report" hidden>
       <section class="summary" aria-label="Execution summary">
+        <div class="context"><h2 id="identity"></h2><span id="versions" class="mono"></span></div>
         <dl class="status-strip">
           <div><dt>Execution</dt><dd><strong id="execution"></strong><span id="execution-detail"></span></dd></div>
           <div><dt>Verification</dt><dd><strong id="verdict"></strong><span id="verdict-detail"></span></dd></div>
+          <div><dt>Evidence</dt><dd><strong id="completeness"></strong></dd></div>
         </dl>
         <dl class="key-values" id="run-meta"></dl>
       </section>
 
       <section class="inspector" aria-label="Report details">
         <div class="tab-strip" role="tablist" aria-label="Report detail views">
-          <button id="tab-deliveries" role="tab" type="button" aria-selected="true" aria-controls="deliveries" tabindex="0">Deliveries <span id="delivery-count"></span></button>
-          <button id="tab-assertions" role="tab" type="button" aria-selected="false" aria-controls="assertions" tabindex="-1">Assertions <span id="assertion-count"></span></button>
+          <button id="tab-deliveries" role="tab" type="button" aria-selected="true" aria-controls="deliveries" tabindex="0">Timeline <span id="delivery-count"></span></button>
+          <button id="tab-assertions" role="tab" type="button" aria-selected="false" aria-controls="assertions" tabindex="-1">Invariants <span id="assertion-count"></span></button>
           <button id="tab-plan" role="tab" type="button" aria-selected="false" aria-controls="plan" tabindex="-1">Plan</button>
-          <button id="tab-raw" role="tab" type="button" aria-selected="false" aria-controls="raw" tabindex="-1">Raw JSON</button>
+          <button id="tab-diff" role="tab" aria-selected="false" aria-controls="diff" tabindex="-1">Comparison</button>
+          <button id="tab-raw" role="tab" type="button" aria-selected="false" aria-controls="raw" tabindex="-1">Evidence JSON</button>
         </div>
         <div id="deliveries" role="tabpanel" aria-labelledby="tab-deliveries">
+          <div class="controls"><h2>Client timeline</h2>
+            <label>Show <select id="delivery-filter"><option value="all">All deliveries</option><option value="read">Complete reads</option><option value="issues">Errors or mismatches</option><option value="skipped">Unattempted</option></select></label>
+            <label>Sort <select id="delivery-sort"><option value="sequence">Plan sequence</option><option value="dispatch_order">Dispatch rank</option><option value="completion_order">Completion rank</option><option value="duration_ns">Longest first</option></select></label>
+            <span class="push mono" id="range" role="status"></span><button id="back">Previous</button><button id="next">Next</button>
+          </div>
           <div class="table-scroll trace-scroll" role="region" aria-label="Delivery trace, scrollable" tabindex="0">
             <table class="trace-table">
               <thead><tr>
@@ -49,20 +59,23 @@
                 <th scope="col" class="trace-column">Client offsets <span class="muted">(run start)</span>
                   <div class="trace-axis" aria-hidden="true"><span id="axis-start">0 ns</span><span id="axis-end"></span></div>
                 </th>
-                <th scope="col">Duration</th><th scope="col">Dispatch rank</th><th scope="col">Completion rank</th>
-                <th scope="col">HTTP</th><th scope="col">Read</th><th scope="col">Status check</th><th scope="col">Error code</th>
+                <th scope="col">Duration</th><th scope="col">Batch</th><th scope="col">Slot delay</th><th scope="col">Dispatch</th><th scope="col">Finish</th>
+                <th scope="col">HTTP</th><th scope="col">Read</th><th scope="col">Status check</th><th scope="col">Error</th>
               </tr></thead>
               <tbody id="delivery-rows"></tbody>
             </table>
           </div>
           <p id="trace-scroll-hint" class="detail-line" hidden>Scroll horizontally for more columns.</p>
+          <p id="samples" class="detail-line mono" hidden></p>
           <p id="interval" class="detail-line mono" role="status"></p>
+          <p class="detail-line">Slot delay starts at batch release. Ranks and intervals describe the client only. Server commit order is unknown.</p>
         </div>
         <div id="assertions" role="tabpanel" aria-labelledby="tab-assertions" hidden>
+          <div class="controls"><h2>Business invariants</h2><label>Outcome <select id="result-filter"><option value="">All outcomes</option><option>matched</option><option>mismatch</option><option>missing</option><option value="not_evaluated">not evaluated</option></select></label><label>Find ID <input type="search" id="find-id"></label></div>
           <p class="detail-line mono" id="assertion-summary" hidden></p>
           <p class="detail-line" id="assertions-empty" hidden>No state assertions.</p>
           <div id="assertion-table" class="table-scroll" role="region" aria-label="State assertions, scrollable" tabindex="0">
-            <table><thead><tr><th scope="col">Assertion ID</th><th scope="col">Outcome</th></tr></thead><tbody id="assertion-rows"></tbody></table>
+            <table><thead><tr><th scope="col">Position</th><th scope="col">Public ID</th><th scope="col">Operator</th><th scope="col">Role</th><th scope="col">Outcome</th><th scope="col">Evidence</th></tr></thead><tbody id="assertion-rows"></tbody></table>
           </div>
           <div class="assertion-pages" id="assertion-pages" hidden>
             <span id="assertion-range" class="mono" role="status"></span>
@@ -78,7 +91,19 @@
             <table><thead><tr><th scope="col">Seq</th><th scope="col">Original delivery ID</th><th scope="col">Batch</th><th scope="col">Delay after batch release</th></tr></thead><tbody id="plan-rows"></tbody></table>
           </div>
         </div>
+        <div id="diff" role="tabpanel" aria-labelledby="tab-diff" hidden>
+          <div class="controls"><h2>Report comparison</h2><button id="candidate">Select candidate</button><strong id="change"></strong></div>
+          <p id="warnings" class="detail-line" role="status">The open report is the base. Select a second local report.</p>
+          <div id="comparison" hidden>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Compared runs"><table><thead><tr><th>Observation</th><th id="base-name">Base</th><th id="candidate-name">Candidate</th></tr></thead><tbody id="delta"></tbody></table></div>
+            <div class="controls"><h3>Assertion correspondence</h3><span class="mono push" id="diff-range"></span><button id="diff-prev">Previous</button><button id="diff-next">Next</button></div>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Assertion correspondence"><table><thead><tr><th>Match</th><th>Base assertion</th><th>Outcome</th><th>Candidate assertion</th><th>Outcome</th></tr></thead><tbody id="pairs"></tbody></table></div>
+            <p class="detail-line">Single-run timings are descriptive. IDs are user claims. Differences do not establish cause.</p>
+          </div>
+        </div>
         <div id="raw" role="tabpanel" aria-labelledby="tab-raw" hidden>
+          <div class="controls"><h2>Evidence explorer</h2><label>Section <select id="section"><option value="">Full report</option><option>plan</option><option>deliveries</option><option>verification</option><option>counts</option><option>evidence</option></select></label>
+          <label>Search <input id="query" type="search"></label><button id="find-next">Find next</button><span id="hits" role="status"></span><button class="push" id="copy-section">Copy section</button></div>
           <pre id="raw-source" tabindex="0" aria-label="Validated JSON"></pre>
         </div>
       </section>

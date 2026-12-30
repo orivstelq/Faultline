@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -231,5 +232,27 @@ func TestOccupiedPortErrorIsSanitized(t *testing.T) {
 	})
 	if fmt.Sprint(err) != "could not bind report inspector on loopback" {
 		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestCompareBytes(t *testing.T) {
+	data, err := os.ReadFile("../../docs/report-example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler, err := newHandler("127.0.0.1", nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, method := range []string{"POST", "GET"} {
+		req := httptest.NewRequest(method, "/api/compare", bytes.NewReader(bytes.Repeat(data, 2)))
+		req.Host = "127.0.0.1"
+		req.Header.Set("Content-Type", "application/octet-stream")
+		req.Header.Set("X-Base-Bytes", strconv.Itoa(len(data)))
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if method == "GET" && w.Code != 405 || method == "POST" && (w.Code != 200 || !strings.Contains(w.Body.String(), "uncertain")) {
+			t.Fatal(w.Code, w.Body.String())
+		}
 	}
 }

@@ -8,7 +8,8 @@ let rawJSON = "";
 let currentReport;
 let currentFilename;
 let request;
-let selectedMark;
+let selectedMark, baseFile, comparison;
+let deliveryPage = 0, diffPage = 0;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -97,15 +98,25 @@ function renderSummary(report) {
     PASS: "good", FAIL: "bad", INCONCLUSIVE: "warn", NOT_EVALUATED: "neutral",
   }[verification.verdict]);
   byID("verdict-detail").textContent = label(verification.reason);
+  const e = report.evidence;
+  byID("identity").textContent = e?.public_scenario || "Run overview";
+  byID("versions").textContent = "Report v" + report.schema_version + "   /   Planner v" + report.planner_version;
+  const incomplete = outcome !== "completed" || verification.verdict === "INCONCLUSIVE" ||
+    counts.assertions.missing || counts.assertions.not_evaluated || e?.state_reason;
+  const unknown = !e && verification.reason === "delivery_status_mismatch" && verification.assertions.length;
+  const state = outcome === "planned" ? "not evaluated" : incomplete ? "incomplete" :
+    verification.verdict === "NOT_EVALUATED" ? "not evaluated" : unknown ? "unknown" : "complete";
+  setResult("completeness", state, state === "incomplete" ? "warn" : "neutral");
   fillList("run-meta", [
-    ["Attempted / planned", counts.attempted + " / " + counts.planned],
+    ...(e ? [["Samples / GETs", e.samples + " / " + e.attempts]] : []),
+    ["Attempts / slots", counts.attempted + " / " + counts.planned],
     ["Headers", counts.headers_received],
     ["Reads complete", counts.reads_completed],
-    ["Status mismatches", counts.status_mismatches],
+    ["HTTP mismatches", counts.status_mismatches],
     ["Concurrency", plan.concurrency],
-    ["Seed", plan.seed ?? dash],
-    ["Peak client in-flight", counts.attempted ? report.peak_client_in_flight : dash],
-    ["Max batch dispatch spread", counts.attempted ? timeLabel(report.max_batch_dispatch_spread_ns) : dash],
+    ...(plan.seed ? [["Seed", plan.seed]] : []),
+    ["Peak in-flight", counts.attempted ? report.peak_client_in_flight : dash],
+    ["Max spread", counts.attempted ? timeLabel(report.max_batch_dispatch_spread_ns) : dash],
     ["Exit code", report.exit_code],
   ]);
 }
@@ -163,7 +174,24 @@ function renderDeliveries(report) {
   byID("axis-end").textContent = end > 0n ? timeLabel(end) : "";
   selectedMark = null;
   const marks = [];
-  rows("delivery-rows", report.deliveries, (d) => {
+  const filter = byID("delivery-filter").value;
+  const sort = byID("delivery-sort").value;
+  const list = report.deliveries.filter(d => ({
+    all: true, skipped: !d.attempted, read: d.read_complete,
+    issues: d.error_code || d.status_check === "mismatch"
+  })[filter]);
+  if (sort !== "sequence") list.sort((a,b) => Number(b.attempted) - Number(a.attempted) ||
+    (sort === "duration_ns" ? Number(BigInt(b.duration_ns) - BigInt(a.duration_ns)) : a[sort] - b[sort]));
+  const offset = deliveryPage * 50;
+  byID("range").textContent = rangeLabel(offset, list.length);
+  byID("back").disabled = !offset;
+  byID("next").disabled = offset + 50 >= list.length;
+  traceScroll.scrollTop = 0;
+  const e = report.evidence;
+  byID("samples").hidden = !e?.samples;
+  byID("samples").textContent = e?.samples ? "Verification · " + e.samples + " valid · first " + e.first_sample_ns + " ns · last " + e.last_sample_ns + " ns from run start" : "";
+  rows("delivery-rows", list.slice(offset,offset+50), (d) => {
+    const slot = report.plan.entries[d.sequence-1];
     const row = element("tr", undefined, d.attempted ? "" : "unattempted");
     const trace = cell(d.attempted ? undefined : "Unattempted");
     trace.className = "trace-cell";
@@ -191,6 +219,7 @@ function renderDeliveries(report) {
       cell("#" + d.sequence, true),
       trace,
       d.attempted ? timingCell(d.duration_ns) : cell(dash),
+      cell(slot.batch), timingCell(slot.delay_ns),
       cell(d.attempted ? d.dispatch_order : dash),
       cell(d.attempted ? d.completion_order : dash),
       cell(d.http_status || (d.attempted ? "Unconfirmed" : dash)),
@@ -228,8 +257,9 @@ const ASSERTION_PAGE_SIZE = 100;
 let assertionPage = 0;
 
 function renderAssertions(verification, counts) {
-  const assertions = verification.assertions;
-  byID("assertion-count").textContent = assertions.length;
+  const assertions = filteredAssertions();
+  byID("assertion-count").textContent = verification.assertions.length;
+  byID("assertions-empty").textContent = verification.assertions.length ? "No matching assertions." : "No state assertions.";
   byID("assertions-empty").hidden = assertions.length !== 0;
   byID("assertion-table").hidden = assertions.length === 0;
   byID("assertion-summary").hidden = !assertions.length && !verification.http_status;
@@ -256,7 +286,9 @@ function renderAssertionPage(assertions, page) {
     const row = element("tr");
     const outcome = cell();
     outcome.append(statusText(assertion.outcome));
-    row.append(cell("#" + assertion.id, true), outcome);
+    const availability = {not_evaluated:"Not evaluated", missing:"Missing"}[assertion.outcome] || "Evaluated";
+    row.append(cell("#" + assertion.id, true), cell(assertion.public_id || dash), cell(assertion.operator || dash),
+      cell(assertion.role || dash), outcome, cell(availability));
     return row;
   });
 }
@@ -267,7 +299,7 @@ for (const [id, getPage] of Object.entries({
 })) {
   const button = byID("assertion-" + id);
   button.addEventListener("click", () => {
-    const items = currentReport.verification.assertions;
+    const items = filteredAssertions();
     renderAssertionPage(items, getPage(items.length));
     if (button.disabled) byID("assertion-" + (assertionPage === 0 ? "next" : "prev")).focus();
   });
@@ -294,7 +326,17 @@ function showReport(text, filename) {
   currentReport = report;
   currentFilename = filename || "Startup report";
   rawJSON = text;
-  byID("raw-source").textContent = rawJSON;
+  byID("raw-source").textContent = "";
+  byID("plan-rows").replaceChildren();
+  byID("compare").hidden = false;
+  comparison = null;
+  byID("comparison").hidden = true;
+  byID("change").textContent = "";
+  byID("warnings").textContent = "The open report is the base. Select a second local report.";
+  for (const id of ["delivery-sort","delivery-filter","section","result-filter"]) byID(id).selectedIndex = 0;
+  byID("find-id").value = byID("query").value = "";
+  deliveryPage = 0;
+  showTab(byID("tab-deliveries"));
   byID("copy").hidden = false;
   const source = byID("source");
   source.textContent = currentFilename;
@@ -303,7 +345,6 @@ function showReport(text, filename) {
   renderSummary(report);
   renderDeliveries(report);
   renderAssertions(report.verification, report.counts.assertions);
-  renderPlan(report);
   byID("report").hidden = false;
   byID("empty").hidden = true;
   updateTrace();
@@ -327,8 +368,9 @@ async function loadReport(file) {
   }
   if (file) notice("Validating report…", "progress");
   try {
+    const original = file ? new Blob([await file.arrayBuffer()]) : null;
     const response = await fetch(file ? "/api/validate" : "/api/report", file ? {
-      method: "POST", headers: {"Content-Type": "application/json"}, body: file, signal: pending.signal,
+      method: "POST", headers: {"Content-Type": "application/json"}, body: original, signal: pending.signal,
     } : {signal: pending.signal});
     if (pending.signal.aborted) return;
     if (response.status === 204) return;
@@ -343,6 +385,7 @@ async function loadReport(file) {
     }
     const text = await response.text();
     if (!pending.signal.aborted) {
+      baseFile = original;
       showReport(text, file ? file.name : byID("source").dataset.startupName);
       notice("");
     }
@@ -389,6 +432,8 @@ document.addEventListener("drop", (event) => {
 
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 function showTab(tab) {
+  if(tab.id==="tab-plan" && !byID("plan-rows").childElementCount) renderPlan(currentReport);
+  if(tab.id==="tab-raw") explore();
   for (const item of tabs) {
     const selected = item === tab;
     item.setAttribute("aria-selected", String(selected));
@@ -416,6 +461,7 @@ byID("copy").addEventListener("click", async () => {
     await navigator.clipboard.writeText(rawJSON);
     notice("JSON copied.", "success");
   } catch {
+    byID("section").selectedIndex=0; byID("query").value="";
     showTab(byID("tab-raw"));
     const source = byID("raw-source");
     source.focus();
@@ -428,4 +474,137 @@ byID("copy").addEventListener("click", async () => {
   }
 });
 
+function rangeLabel(offset, total) {
+  return total ? (offset + 1) + "–" + Math.min(offset + 50,total) + " of " + total : "No results";
+}
+
+function filteredAssertions() {
+  const query = byID("find-id").value.toLowerCase();
+  const result = byID("result-filter").value;
+  return currentReport.verification.assertions.filter(a => (!result || result === a.outcome) &&
+    (String(a.id).includes(query) || a.public_id?.toLowerCase().includes(query)));
+}
+for (const id of ["find-id","result-filter"]) byID(id).oninput = () =>
+  renderAssertions(currentReport.verification,currentReport.counts.assertions);
+
+function deliveries(page) {
+  deliveryPage = page;
+  renderDeliveries(currentReport);
+  updateTrace();
+}
+byID("delivery-sort").onchange = byID("delivery-filter").onchange = () => deliveries(0);
+byID("back").onclick = () => deliveries(deliveryPage - 1);
+byID("next").onclick = () => deliveries(deliveryPage + 1);
+
+function renderPairs(page) {
+  diffPage = page;
+  const offset = page * 50;
+  const pairs = comparison.assertions;
+  byID("diff-range").textContent = rangeLabel(offset,pairs.length);
+  byID("diff-prev").disabled = !offset;
+  byID("diff-next").disabled = offset + 50 >= pairs.length;
+  const name = a => a ? "#" + a.id + " " + (a.public_id || dash) : dash;
+  const result = a => {
+    const td = cell();
+    td.append(a ? statusText(a.outcome) : dash);
+    return td;
+  };
+  rows("pairs",pairs.slice(offset,offset+50),p => {
+    const row = element("tr");
+    row.append(cell(label(p.match),true),cell(name(p.base)),result(p.base),cell(name(p.candidate)),result(p.candidate));
+    return row;
+  });
+}
+byID("diff-prev").onclick = () => renderPairs(diffPage - 1);
+byID("diff-next").onclick = () => renderPairs(diffPage + 1);
+
+function renderComparison(name) {
+  const d = comparison;
+  byID("base-name").textContent = "Base · " + currentFilename;
+  byID("candidate-name").textContent = "Candidate · " + name;
+  setResult("change", label(d.change), {observed_improvement:"good",observed_degradation:"bad"}[d.change] || "warn");
+  byID("warnings").textContent = (d.schedule_equal ? "Identical schedule. " : "") + d.warnings.join(" ");
+  rows("delta",[
+    ["Scenario",o => o.scenario],["Report version",o=>o.schema],
+    ["Execution",o=>o.execution],["Verification",o=>o.verdict],["Evidence",o=>o.completeness],
+    ["Reason",o=>o.reason || o.evidence?.state_reason || dash],
+    ["Attempts / reads",o=>o.counts.attempted + " / " + o.counts.reads_completed],
+    ["Samples",o=>o.evidence?.samples],["Last delivery (ns)",o=>o.last_delivery_ns],
+    ["Last valid sample (ns)",o=>o.evidence?.last_sample_ns]
+  ],([field,get])=>{
+    const row=element("tr");
+    const a=get(d.base), b=get(d.candidate);
+    if(a!==b) row.className="changed";
+    row.append(cell(field,true),cell(a??dash),cell(b??dash));
+    return row;
+  });
+  renderPairs(0);
+  byID("comparison").hidden=false;
+  showTab(byID("tab-diff"));
+  byID("tab-diff").focus();
+}
+byID("compare").onclick = byID("candidate").onclick = () => byID("second").click();
+byID("second").onchange = async event => {
+  const [file]=event.target.files;
+  event.target.value="";
+  if (!file) return;
+  if(file.size>MAX_BYTES) return notice("Candidate exceeds 2 MiB.");
+  request?.abort();
+  const pending=request=new AbortController();
+  try {
+    const res=await fetch("/api/compare",{
+      method:"POST", signal:pending.signal,
+      headers:{"Content-Type":"application/octet-stream","X-Base-Bytes":String(baseFile?.size || 0)},
+      body:new Blob(baseFile ? [baseFile,file] : [file])
+    });
+    if (!res.ok) throw Error();
+    const data=parseReport(await res.text());
+    if(pending.signal.aborted) return;
+    comparison=data;
+    renderComparison(file.name);
+    notice("");
+  } catch {
+    if(!pending.signal.aborted) notice("Could not compare candidate. Previous evidence retained.");
+  }
+};
+
+// The server emits indented, canonical JSON. Slice complete top-level
+// members without converting integer tokens through JavaScript Number.
+let sectionText="", position=0;
+function explore() {
+  const key=byID("section").value;
+  sectionText=rawJSON;
+  if(key){
+    const start=rawJSON.indexOf('\n  "' + key + '": ');
+    const end=rawJSON.indexOf('\n  ' + (key==="deliveries"?"]":"}"),start);
+    sectionText=start<0 || end<0 ? "" : rawJSON.slice(start+key.length+7,end+4);
+  }
+  byID("copy-section").disabled=!sectionText;
+  position=0;
+  search();
+}
+function search() {
+  const q=byID("query").value;
+  const pre=byID("raw-source");
+  let at=q ? sectionText.indexOf(q,position) : -1;
+  if(at<0 && position && q) at=sectionText.indexOf(q);
+  byID("hits").textContent=!q ? "" : at<0 ? "No match" : "Offset " + at;
+  if(at<0) {
+    pre.textContent=sectionText || "Section unavailable in this report.";
+    pre.scrollTop=0;
+    return;
+  }
+  position=at+q.length;
+  const mark=element("mark",q);
+  pre.replaceChildren(sectionText.slice(0,at),mark,sectionText.slice(position));
+  mark.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+byID("section").onchange=explore;
+byID("query").oninput=()=>{position=0;search()};
+byID("query").onkeydown=e=>{if(e.key==="Enter")search()};
+byID("find-next").onclick=search;
+byID("copy-section").onclick=async()=>{
+  try {await navigator.clipboard.writeText(sectionText);notice("Section copied.","success")}
+  catch {notice("Clipboard unavailable. Select the JSON to copy it.")}
+};
 loadReport();
