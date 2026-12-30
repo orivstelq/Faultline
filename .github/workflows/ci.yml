@@ -40,7 +40,7 @@ jobs:
           - {target: linux-amd64, runner: ubuntu-24.04, race: true, binary: faultline}
           - {target: linux-arm64, runner: ubuntu-24.04-arm, race: true, binary: faultline}
           - {target: macos-amd64, runner: macos-15-intel, race: true, binary: faultline}
-          - {target: macos-arm64, runner: macos-15, race: true, binary: faultline}
+          - {target: macos-arm64, runner: macos-26, race: true, binary: faultline}
           - {target: windows-amd64, runner: windows-2025, race: false, binary: faultline.exe}
     runs-on: ${{ matrix.runner }}
     steps:
