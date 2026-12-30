@@ -8,7 +8,7 @@
 | `--format text\|json` | Choose stdout format. `plan` defaults to JSON. `run` and `replay` default to text. |
 | `--report FILE` | For `run`, `plan`, and `replay`, write a [new report file](reporting.md) on Unix. For `ui`, load a report at startup. |
 | `--from REPORT` | Required for `replay`. Check the saved plan against the supplied scenario before delivery. |
-| `--mode MODE` | Choose the bundled demo backend. The default is `fixed`. |
+| `--mode MODE` | Choose the bundled demo backend. The default is `fixed`. Also accepts `buggy`, `race-buggy`, `race-fixed`, `inventory`, `oversell`, `fulfillment` and `stalled`. |
 | `--port PORT` | Listen on IPv4 loopback. `demo` defaults to 8080 and `ui` defaults to 0. Port 0 lets the OS choose. |
 | `--open` | Ask the system to open the inspector URL in a browser. |
 

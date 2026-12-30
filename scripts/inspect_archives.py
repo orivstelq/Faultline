@@ -1,11 +1,11 @@
 """Inspect all archive members and executable formats without running foreign code."""
+import argparse
 import hashlib
 from pathlib import Path
-import sys
 import tarfile
 import zipfile
 
-from release import ROOT, ASSETS, CANDIDATE_TARGETS, version
+from release import ROOT, ASSETS, CANDIDATE_TARGETS, PUBLIC_TARGETS, version
 
 
 def architecture(data):
@@ -20,11 +20,11 @@ def architecture(data):
     raise ValueError("unexpected executable format")
 
 
-def inspect(directory):
+def inspect(directory, public=False):
     manifest = (directory / "SHA256SUMS").read_text().splitlines()
     expected = []
-    for os_name, arch in CANDIDATE_TARGETS:
-        base = f"faultline_{version()}_{os_name}_{arch}"
+    for os_name, arch in PUBLIC_TARGETS if public else CANDIDATE_TARGETS:
+        base = f"faultline_{version(public)}_{os_name}_{arch}"
         windows = os_name == "windows"
         path = directory / (base + (".zip" if windows else ".tar.gz"))
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -60,4 +60,8 @@ def inspect(directory):
 
 
 if __name__ == "__main__":
-    inspect(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public", action="store_true")
+    parser.add_argument("directory", type=Path)
+    args = parser.parse_args()
+    inspect(args.directory, args.public)

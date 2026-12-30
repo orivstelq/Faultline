@@ -83,4 +83,4 @@ Different plans, conflicting public scenarios, plan versus execution, or incompa
 
 ### Reinspect the supplied evidence
 
-The four files in [fixtures](fixtures/) are genuine compact CLI results from isolated demos and correspond to the screenshots. From a checkout, use `./faultline diff docs/fixtures/inventory.json docs/fixtures/oversell.json` or start `./faultline ui --report docs/fixtures/fulfillment.json` and compare with `stalled.json`. No running demo is required.
+The [inventory](fixtures/inventory.json), [oversell](fixtures/oversell.json), [fulfillment](fixtures/fulfillment.json) and [stalled](fixtures/stalled.json) files are genuine compact results from the RC qualification. They correspond to the historical engineering screenshots. From a checkout, use `./faultline diff docs/fixtures/inventory.json docs/fixtures/oversell.json` or start `./faultline ui --report docs/fixtures/fulfillment.json` and compare with `stalled.json`. No running demo is required.

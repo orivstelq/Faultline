@@ -6,9 +6,9 @@
 
 Faultline schedules bounded HTTP deliveries to a literal loopback service and checks its business state. A successful HTTP response can still leave inventory below zero. A saved report lets you inspect the evidence and compare two runs offline.
 
-## Try the 0.2.0 candidate from this checkout
+## Verify inventory with Faultline 0.2.0
 
-Build with Go 1.25 or later. These Unix commands use two terminals. The public v0.1.0 downloads below predate the workbench commands.
+Build with Go 1.25 or later. These Unix commands use two terminals.
 
 ```sh
 go build -o ./faultline ./cmd/faultline
@@ -31,18 +31,18 @@ Stop the first demo. Start `./faultline demo --mode oversell --port 8084` there.
 ./faultline ui --report "$evidence/base.json"
 ```
 
-Open the printed local address, choose **Compare report**, then select `candidate.json`. The plan matches. The candidate consumed stock twice per event. No delivery or state values appear in these reports. Public identifiers are intentionally visible. Stop both processes with Ctrl+C.
+Open the printed local address, choose **Compare report**, then select `candidate.json`. The plan matches. The oversell fixture consumed stock twice per event. The reports omit payloads, paths and state values. Public identifiers are intentionally visible. Stop both processes with Ctrl+C.
 
-![Inventory comparison in the local inspector](docs/screenshots/comparison.png)
+![Inventory comparison in the local inspector](site/assets/workbench/comparison.png)
 
-For delayed processing, see [fulfillment and incomplete evidence](docs/quickstart.md#fulfillment-and-incomplete-evidence). The [engineering report](docs/engineering-0.2.md) covers compatibility, measurements and release gates. Windows users can [capture UTF-8 JSON](docs/standalone-quickstart.md) instead of using `--report`.
+For delayed processing, see [fulfillment and incomplete evidence](docs/quickstart.md#fulfillment-and-incomplete-evidence). See the [workbench guide](https://faultline.sidbajoji.dev/docs/inspector.html), [release notes](docs/0.2.0.md) and [benchmark methodology](docs/benchmarks.md). Windows users can [capture UTF-8 JSON](docs/standalone-quickstart.md) instead of using `--report`.
 
 ## macOS source installation
 
-Use Go 1.25 or later.
+Use a patched Go toolchain. The module requires Go 1.25 or later. The release build uses Go 1.26.12.
 
 ```sh
-go install github.com/orivstelq/faultline/cmd/faultline@v0.1.0
+go install github.com/orivstelq/faultline/cmd/faultline@v0.2.0
 faultline version
 ```
 
@@ -50,13 +50,13 @@ Put `GOBIN` on PATH, or the `bin` directory of the first `GOPATH` entry when `GO
 
 ## Standalone downloads
 
-[Faultline v0.1.0](https://github.com/orivstelq/faultline/releases/tag/v0.1.0) provides standalone archives for these platforms.
+[Faultline v0.2.0](https://github.com/orivstelq/faultline/releases/tag/v0.2.0) provides standalone archives for these platforms.
 
 | Platform | Download |
 | --- | --- |
-| Linux AMD64 | [tar.gz](https://github.com/orivstelq/faultline/releases/download/v0.1.0/faultline_0.1.0_linux_amd64.tar.gz) |
-| Linux ARM64 | [tar.gz](https://github.com/orivstelq/faultline/releases/download/v0.1.0/faultline_0.1.0_linux_arm64.tar.gz) |
-| Windows AMD64 | [ZIP](https://github.com/orivstelq/faultline/releases/download/v0.1.0/faultline_0.1.0_windows_amd64.zip) |
+| Linux AMD64 | [tar.gz](https://github.com/orivstelq/faultline/releases/download/v0.2.0/faultline_0.2.0_linux_amd64.tar.gz) |
+| Linux ARM64 | [tar.gz](https://github.com/orivstelq/faultline/releases/download/v0.2.0/faultline_0.2.0_linux_arm64.tar.gz) |
+| Windows AMD64 | [ZIP](https://github.com/orivstelq/faultline/releases/download/v0.2.0/faultline_0.2.0_windows_amd64.zip) |
 
 Follow [release verification](docs/release.md#verify-and-use-a-standalone-archive) before extracting. Archives include the executable, examples, and a [standalone quickstart](docs/standalone-quickstart.md). Windows binaries are unsigned and may be blocked by application controls. Atomic `--report` is unavailable on Windows.
 

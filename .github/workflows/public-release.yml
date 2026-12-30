@@ -53,12 +53,15 @@ jobs:
         with:
           go-version-file: .github/go-version
       - run: go mod verify
+      - run: test "$(go env GOVERSION)" = "go$(cat .github/go-version)"
       - run: python3 scripts/release.py --public release-assets
+      - run: python3 scripts/inspect_archives.py --public release-assets
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: faultline-public-assets
           path: release-assets/
           if-no-files-found: error
+          retention-days: 7
 
   native:
     needs: package

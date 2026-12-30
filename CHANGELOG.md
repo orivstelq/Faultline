@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2.0-rc.1 (local candidate)
+## 0.2.0 (2026-12-30)
+
+[Release notes](docs/0.2.0.md)
 
 - Add typed invariants, public identifiers and bounded completion sampling.
 - Keep legacy output at v1. Add v2 sample counts and first and last offsets.

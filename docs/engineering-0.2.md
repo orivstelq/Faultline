@@ -1,5 +1,7 @@
 # Faultline 0.2.0-rc.1 engineering report
 
+This historical snapshot records the RC decision at the end of local development. See the [0.2.0 release notes](0.2.0.md) for the stable source.
+
 **Release recommendation · NOT READY for public release.** Local candidate preparation is complete. The macOS arm64 archive passed native checks, and all five internal archives reproduced. The website gate fails because the saved 0.1.0 capture differs from the candidate version. The four other native environments, pinned Go build and hosted gates are outstanding. No public release, website update or hosted workflow was initiated.
 
 The main result is a reproducible way to separate HTTP success from business correctness. In the isolated inventory demonstration both backends accepted all twelve deliveries. Only one kept the expected balance. The same saved reports drive the terminal comparison and the read-only inspector.

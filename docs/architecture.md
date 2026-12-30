@@ -28,6 +28,8 @@ One YAML mapping is allowed per file, up to 256 KiB and 16 nesting levels below 
 | `execution.limits.overall_timeout` | Required, at least the request timeout and at most 5m. |
 | `execution.limits.max_response_bytes` | Required, 1–1,048,576. |
 | `verification.path` | Required when there are assertions. Uses the same path rules as `request.path` and is fetched with GET on the delivery origin. |
+| `public_scenario` | Optional public identifier. Selects report v2. |
+| `verification.settle` | Optional bounded interval and deadline. Requires a completion assertion. See [verification](architecture.md#extended-invariants-and-completion). |
 | `verification.headers` | Optional. Uses the same rules as `request.headers`. Delivery headers are scoped to delivery. |
 | `state_assertions` | Optional list. Each entry has a JSON Pointer `path` and one typed operator. The tuple of path, operator and role must be unique. An endpoint and a nonempty assertion list must appear together. |
 

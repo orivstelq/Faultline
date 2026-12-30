@@ -385,3 +385,10 @@ pre.scroll {
   .version { grid-area: 1 / 2; }
   .wordmark img { width: 110px; }
 }
+
+.workbench { row-gap: 24px; }
+.workbench figcaption { display: block; }
+.workbench figcaption strong { display: block; color: var(--text); }
+.workbench figure > a { display: block; }
+.view-comparison { grid-column: 1 / -1; grid-row: 1; }
+.inspector p { max-width: 84ch; }

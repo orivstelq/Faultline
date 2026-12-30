@@ -52,8 +52,14 @@ jobs:
           go-version-file: .github/go-version
       - name: Formatting and modules
         shell: bash
+        env:
+          NATIVE_TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
+          go version
+          test "$(go env GOVERSION)" = "go$(cat .github/go-version)"
+          test "$(go env GOOS)-$(go env GOARCH)" = "${NATIVE_TARGET/macos/darwin}"
+          go mod tidy -diff
           unformatted=$(gofmt -l cmd internal)
           if [[ -n "$unformatted" ]]; then printf '%s\n' "$unformatted"; exit 1; fi
           empty_tree=$(git hash-object -t tree --stdin </dev/null)
