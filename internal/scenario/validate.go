@@ -58,6 +58,9 @@ func (s Scenario) Validate() error {
 	if err := s.Execution.validateSchedule(len(s.Request.EventBodies)); err != nil {
 		return err
 	}
+	if s.PublicScenario != nil && !ValidID(string(*s.PublicScenario)) {
+		return errors.New("invalid public scenario identifier")
+	}
 	if s.Verification == nil {
 		if len(s.StateAssertions) != 0 {
 			return errors.New("state_assertions require verification settings")
@@ -76,18 +79,42 @@ func (s Scenario) Validate() error {
 	if err := validateHeaders("verification.headers", s.Verification.Headers); err != nil {
 		return err
 	}
-	seen := make(map[string]struct{}, len(s.StateAssertions))
-	for i, assertion := range s.StateAssertions {
-		if _, ok := PointerTokens(assertion.Path); !ok {
+	if s.Extended() && len(s.StateAssertions) > 1024 {
+		return errors.New("extended verification supports at most 1024 assertions")
+	}
+	type check struct {
+		path, op   string
+		completion bool
+	}
+	seen := make(map[check]bool, len(s.StateAssertions))
+	ids := map[string]bool{}
+	completion := false
+	for i, a := range s.StateAssertions {
+		if _, ok := PointerTokens(a.Path); !ok {
 			return fmt.Errorf("state assertion %d has an invalid JSON Pointer", i+1)
 		}
-		if _, exists := seen[assertion.Path]; exists {
-			return fmt.Errorf("state assertion %d repeats a JSON Pointer", i+1)
+		if a.PublicID != "" {
+			if !ValidID(a.PublicID) || ids[a.PublicID] {
+				return fmt.Errorf("state assertion %d has invalid or repeated public ID", i+1)
+			}
+			ids[a.PublicID] = true
 		}
-		if !validAssertionScalar(assertion.Equals) {
-			return fmt.Errorf("state assertion %d has an invalid equals value", i+1)
+		key := check{a.Path, a.Op(), a.Completion}
+		if seen[key] {
+			return fmt.Errorf("state assertion %d repeats a JSON Pointer and operator", i+1)
 		}
-		seen[assertion.Path] = struct{}{}
+		seen[key] = true
+		if !a.validOperand() {
+			return fmt.Errorf("state assertion %d has an invalid operand", i+1)
+		}
+		completion = completion || a.Completion
+	}
+	policy := s.Verification.Settle
+	if completion != (policy != nil) {
+		return errors.New("settling requires completion assertions and vice versa")
+	}
+	if policy != nil && (policy.Interval < duration(10*time.Millisecond) || policy.Interval >= policy.Deadline || policy.Deadline > duration(30*time.Second) || policy.Deadline > s.Execution.Limits.OverallTimeout) {
+		return errors.New("settling requires 10ms <= interval < deadline <= 30s within overall timeout")
 	}
 	return nil
 }

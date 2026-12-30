@@ -15,6 +15,7 @@ import (
 const MaxBytes = 256 * 1024
 
 type Scenario struct {
+	PublicScenario  *yamlText        `yaml:"public_scenario"`
 	Version         decimal          `yaml:"version"`
 	Target          yamlText         `yaml:"target"`
 	Request         Request          `yaml:"request"`
@@ -49,9 +50,14 @@ type Limits struct {
 	MaxResponseBytes decimal  `yaml:"max_response_bytes"`
 }
 
+type Settling struct {
+	Interval duration `yaml:"interval"`
+	Deadline duration `yaml:"deadline"`
+}
 type Verification struct {
-	Path    yamlText `yaml:"path"`
-	Headers Headers  `yaml:"headers"`
+	Settle  *Settling `yaml:"settle"`
+	Path    yamlText  `yaml:"path"`
+	Headers Headers   `yaml:"headers"`
 }
 
 type Headers map[string]yamlText
@@ -206,7 +212,7 @@ func checkNode(n *yaml.Node, depth int, location yamlLocation) error {
 			next = assertionList
 		case location == assertionList && n.Kind == yaml.SequenceNode:
 			next = assertionMapping
-		case location == assertionMapping && isValue && n.Content[i-1].Value == "equals":
+		case location == assertionMapping && isValue && IsOperator(n.Content[i-1].Value):
 			next = assertionEquals
 		}
 		if err := checkNode(child, depth+1, next); err != nil {

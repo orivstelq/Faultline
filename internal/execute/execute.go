@@ -111,7 +111,7 @@ func Run(parent context.Context, s scenario.Scenario) (Result, error) {
 		case e.DispatchWindow != nil && result.MaxBatchDispatchSpread > time.Duration(*e.DispatchWindow):
 			result.Verification.Reason = "dispatch_window_exceeded"
 		default:
-			result.Verification = verify(parent, ctx, transport, *origin, s)
+			result.Verification = verify(parent, ctx, transport, *origin, s, start)
 		}
 	}
 	for i := range result.Deliveries {
