@@ -29,7 +29,7 @@ One YAML mapping is allowed per file, up to 256 KiB and 16 nesting levels below 
 | `execution.limits.max_response_bytes` | Required, 1–1,048,576. |
 | `verification.path` | Required when there are assertions. Uses the same path rules as `request.path` and is fetched with GET on the delivery origin. |
 | `verification.headers` | Optional. Uses the same rules as `request.headers`. Delivery headers are scoped to delivery. |
-| `state_assertions` | Optional list. Each entry has a unique JSON Pointer `path` and an `equals` scalar. An endpoint and a nonempty assertion list must appear together. |
+| `state_assertions` | Optional list. Each entry has a JSON Pointer `path` and one typed operator. The tuple of path, operator and role must be unique. An endpoint and a nonempty assertion list must appear together. |
 
 Durations use Go syntax, such as `250ms`. The overall timeout includes delays, every delivery, and verification. Each delivery has its own request timeout. Verification uses the request timeout or the remaining overall budget, whichever ends first.
 
@@ -57,7 +57,7 @@ Dry-run performs no DNS lookups or target connections. Dry-run and live summarie
 
 ## Verification
 
-After completed delivery, one same-origin GET retrieves evidence. When configured, overlap requires peak client in-flight of at least two, and the dispatch window requires each batch's spread to fit the limit. If both conditions are configured, both must hold. An unmet condition skips the GET and yields `INCONCLUSIVE`. A 2xx verification response is eligible for parsing as a single JSON document. Duplicate object keys at any depth, malformed JSON or Unicode, and nesting deeper than 128 levels are rejected.
+After completed delivery, one same-origin GET retrieves evidence by default. The optional settling policy below can request further observations. When configured, overlap requires peak client in-flight of at least two, and the dispatch window requires each batch's spread to fit the limit. If both conditions are configured, both must hold. An unmet condition skips the GET and yields `INCONCLUSIVE`. A 2xx verification response is eligible for parsing as a single JSON document. Duplicate object keys at any depth, malformed JSON or Unicode, and nesting deeper than 128 levels are rejected.
 
 Assertion paths use the string form of JSON Pointer. Use `""` for the root, `~1` for a literal slash, `~0` for a literal tilde, and zero-based array indexes without leading zeros. [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html)
 
@@ -74,11 +74,40 @@ Handled cancellation takes precedence and exits 130. Delivery failure or incompl
 
 See the [report and replay contract](reporting.md) and [exit code table](cli.md#exit-codes).
 
+### Extended invariants and completion
+
+The YAML version remains 1. A top-level `public_scenario`, any `public_id`, any non-equality operator or a completion role selects the extended contract and schema 2. A bare explicit `role: invariant` alone is equivalent to the default. The extension limits a scenario to 1,024 checks. The original file, nesting, execution and response limits still apply. Assertions run in declaration order. No endpoint, body, header, path or operand is derived from an identifier.
+
+| Operator | Operand and test |
+|---|---|
+| `equals` | Original exact scalar equality, including null, with no exponent expansion. |
+| `not_equals` | Different value of the same scalar type. A type difference fails. With null as operand this can never match. |
+| `gt`, `gte`, `lt`, `lte` | Compare two JSON numbers as exact rational values. The observed number is the left operand. Each lexeme is limited to 128 bytes with explicit exponent between −128 and 128. Out-of-range configuration is invalid. An out-of-range observation stops evaluation with an unevaluated suffix. |
+| `length` | A canonical nonnegative integer up to 1,048,576. Counts array elements, including duplicates and null, without counting string bytes or object fields. |
+| `exists: true`, `absent: true` | Check pointer resolution or non-resolution, respectively. A resolved null exists. Any unresolved pointer, including an out-of-range index or non-traversable parent, is absent. |
+
+Other unresolved checks record missing. Incompatible present values mismatch. No coercion, expression evaluation, implicit array traversal or cross-field arithmetic is available. For example, `gte: 0` and `lte: 8` can share a path. Each assertion can have a public ID unique in the scenario. Both public fields must match `^[A-Za-z][A-Za-z0-9_.-]{0,47}$`. They are case-sensitive. Never include sensitive data in them.
+
+```yaml
+verification:
+  path: /state
+  settle: {interval: 30ms, deadline: 1s}
+state_assertions:
+  - {public_id: one-order, path: /orders, equals: 1}
+  - {public_id: parcel-fulfilled, path: /fulfilled, role: completion, equals: true}
+```
+
+A settling policy and at least one completion predicate require each other. Both roles use the same closed operator set. The first GET is immediate after delivery and timing gates. Wait at least the specified interval after a pending sample before starting another. Require 10 ms ≤ interval < deadline ≤ 30 s and deadline ≤ overall timeout. The settling clock starts in verification. Every GET and evaluation shares the remaining run budget and its own request timeout. Stop at eight attempts including the first. Never resend an application delivery.
+
+Invariants apply at every valid sample. The first demonstrated invariant mismatch fails an extended run even alongside missing evidence. Without a violation, missing invariant evidence or numeric limits stop as inconclusive. All completion predicates must match together in one sample. A missing or mismatched completion alone remains pending. Exhaustion, deadline, invalid evidence or a transport error is inconclusive. Errors are terminal. Delivery status failures, cancellation and incomplete delivery retain the earlier exit precedence. The legacy single-read rule above still gives missing evidence priority over mismatches.
+
+Sampling cannot establish continuous correctness or exclude changes between reads. Completion proves only the observed condition. A deadline proves neither general liveness nor deadlock. The service must implement safe, read-only GET semantics.
+
 ## Local report inspector
 
 `internal/ui` embeds its HTML, CSS, and JavaScript in the binary. It binds to literal IPv4 loopback and accepts the exact Host printed by the CLI. The server rejects foreign browser origins and sends no CORS headers. Its CSP permits same-origin assets and validation requests and blocks framing and inline scripts. Static paths are exact and have no filesystem mapping.
 
-The browser reads an optional startup report that the CLI validated once. File selection and drag-and-drop send JSON to a same-origin validation endpoint. The endpoint uses the same 2 MiB report reader and validator as replay, limits concurrent validations, and returns validated JSON or a fixed error. The listener has header, read, write, and idle timeouts. No endpoint accepts a filename, executes a scenario, or writes a report. The page renders report strings as text and derives its views from the validated JSON.
+The browser reads an optional startup report that the CLI validated once. File selection and drag-and-drop send JSON to a same-origin validation endpoint. The endpoint uses the same 2 MiB report reader and validator as replay, limits concurrent validations, and returns validated JSON or a fixed error. The listener has header, read, write, and idle timeouts. The comparison endpoint accepts two bounded report byte streams or the startup report and a candidate. It runs the same Go comparison as the CLI. No endpoint accepts a server file path, executes a scenario, or writes a report. The page renders report strings as text and derives its views from the validated JSON.
 
 The trace table plots observed client intervals from the report's monotonic offsets. A point marks an interval narrower than one CSS pixel, including zero-duration intervals. The table shows a scroll hint when columns overflow. Exact timings remain in interval details and raw JSON. Planned batch delays appear separately. The page holds the selected report in memory and makes no external requests.
 
@@ -87,3 +116,9 @@ The trace table plots observed client intervals from the report's monotonic offs
 `faultline demo` binds to IPv4 loopback. `POST /order-events` accepts a synthetic JSON event with a string `event_id`. Buggy mode creates an order on every valid delivery. Fixed mode stores up to 10,000 distinct IDs and returns 200 for repeats or 201 for new orders. Once capacity is reached it returns 503 for unseen IDs. `GET /state` returns the order and accepted delivery counts. State resets on restart. Ctrl+C closes the listener and allows up to two seconds for active requests to finish.
 
 The separate `race-buggy` mode splits the duplicate check and insert into two locked sections. `race-fixed` makes the operation atomic. Both deduplicate sequential deliveries. For a controlled concurrent pair, send `X-Faultline-Demo-Barrier: 2` on both requests for the same event ID. The rendezvous lets both buggy checks complete before either inserts. In fixed mode it pairs arrivals before the atomic operation. The gate holds one pending request for up to one second. A second request for the same event releases the pair. An arrival for a different event, or a wait that ends in timeout or cancellation, fails the gate and returns 503 when the connection still permits a response. Omit the header for sequential delivery. This server-side demo gate is separate from the client batch barrier and measured timing.
+
+Inventory and oversell start with eight units. Inventory reserves once per distinct event ID. Oversell counts every delivery. Fulfillment projects readiness from a monotonic 75 ms delay after first acceptance. Stalled never signals readiness. Both deduplicate orders. Reading their state performs no mutation. Recreate each fixture by stopping and restarting the demo.
+
+## Internal contracts
+
+The scenario node walk bounds and checks YAML before decoding. A tag walk checks struct keys, header maps accept validated HTTP names and the assertion decoder owns its closed mapping. The report importer accepts exact typed encoder output, including equivalent whitespace. Other keys or escapes take the strict duplicate-aware JSON tree path. Semantic validation runs on both paths. Offline commands share the internal report model. A nil evidence pointer carries the v1 absence of sample metadata.

@@ -54,3 +54,33 @@ On Windows, atomic `--report` publication is unavailable. Capture `--format json
 Open the printed `http://127.0.0.1:PORT/` address, then choose or drop a Faultline JSON report. To load a report at launch, use `./faultline ui --report run.json`. The default port is 0, which asks the OS to choose an available port. Pass `--open` to request browser launch. Press Ctrl+C to stop.
 
 The inspector shows execution and verification separately, with an interactive timeline of **client** observations, a delivery table, assertion results, the plan, and copyable JSON. Use arrow keys to move between tabs and between timeline intervals. The browser can validate reports up to 2 MiB. It can only read a startup report that you explicitly supplied and validate the files you select. The UI stays on loopback, makes no external requests, and cannot run or replay a scenario.
+
+## Version 2 and migration
+
+The [v2 JSON Schema](report-schema-v2.json) specifies structure. The Go importer additionally enforces canonical integers, unique keys and public IDs, valid Unicode, depth, timing, counts, roles, evidence consistency and exit semantics. Old scenarios retain v1 automatically. The YAML version and planner remain 1. Use the [extended contract](architecture.md#extended-invariants-and-completion) to opt in. Consumers that only accept v1 should upgrade before adopting the new operators. No lossy downgrade flag is provided.
+
+In v2 every assertion adds `operator` and `role`. The optional `public_id` is distinct from the numeric declaration position. V2 adds a required `evidence` object.
+
+| Field | Meaning |
+|---|---|
+| `public_scenario` | Optional, explicitly supplied public identifier. |
+| `attempts` | Verification GET exchanges started by the engine, 0–8. No claim of server receipt. |
+| `samples` | Valid parsed documents processed before timeout, 0–8. Reaching the numeric limit can leave an unevaluated suffix. |
+| `first_sample_ns`, `last_sample_ns` | Monotonic offsets from run start, recorded after sample evaluation. Null with zero samples. A single sample has identical offsets. No individual intermediate timestamps are implied. |
+| `state_reason` | Fixed state classification retained even when a status mismatch overrides the verdict. Includes `sample_limit`, `settle_timeout` and `numeric_limit`. |
+
+HTTP and assertion rows describe the terminal evaluation. When waiting expires, they retain the preceding pending sample. A failed final GET can leave earlier successful sample counts and unevaluated rows. Rows do not record full observation history. A completion mismatch means pending at that sample. Only a violated invariant or configured delivery status causes FAIL. The inspector classifies missing, skipped, unresolved or interrupted evidence as incomplete, with a separate not-evaluated state for plans or completed unchecked runs. A failed assertion with valid evidence can be complete. V1 sample counts, timing and labels remain unavailable. A masked v1 state result can have unknown completeness.
+
+Public identifiers appear in JSON, investigation views and applicable exports. V2 text summaries include per-assertion metadata and verification observations. Dry-run text stays redacted. Avoid names, tokens, sensitive references or customer data even if syntactically legal. Identifiers are unauthenticated correspondence hints. Plan replay ignores identity fields, operands and verification policy. Replay cannot reproduce service behavior.
+
+## Diff and summary JSON version 1
+
+`diff` returns `version`, `base`, `candidate`, `schedule_equal`, `warnings`, `change` and `assertions`. Overviews carry report schema, optional scenario and evidence, execution, verification verdict, reason, completeness, counts and nullable last client completion offset in ns. Compare counts directly. Each assertion pair has a match classification and nullable base and candidate rows. Output follows base order, then unmatched candidate order. No automatic positional mapping is used. Without IDs the rows are uncertain. Missing counterparts are unmatched. Matching public IDs align only within nonconflicting scenarios. Different roles or operators are incompatible.
+
+Different plans, conflicting public scenarios, plan versus execution, or incompatible matched operators/roles yield `incompatible`. An observed PASS ↔ FAIL transition between completed runs with equal plans, identical explicit scenario IDs and no uncertain or unmatched rows yields `observed_improvement` or `observed_degradation`. Other changes in the compared aggregates, sample counts, assertion outcomes, versions or correspondence yield `changed_evidence`. Uncertain correspondence alone is sufficient for that classification, even on two legacy reports with identical counts. `unchanged` concerns only these compared fields. Individual delivery status codes and timing changes are outside that classification. Timing is descriptive and no result establishes causation.
+
+`summarize` returns `version`, aggregate `verdict`, validated `reports` in input order, `failed`, `incomplete`, `not_evaluated` counts and an `incompatible` array of excluded input positions. Each report counts at most once per category. The aggregate is a collection of independent runs, so distinct schedules and scenarios are permitted. See [exit status and export rules](cli.md#offline-investigation).
+
+### Reinspect the supplied evidence
+
+The four files in [fixtures](fixtures/) are genuine compact CLI results from isolated demos and correspond to the screenshots. From a checkout, use `./faultline diff docs/fixtures/inventory.json docs/fixtures/oversell.json` or start `./faultline ui --report docs/fixtures/fulfillment.json` and compare with `stalled.json`. No running demo is required.

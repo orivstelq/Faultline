@@ -66,3 +66,26 @@ Set-Location faultline_0.1.0_windows_amd64
 The extracted `QUICKSTART.md` uses only files shipped with the archive. Windows candidates and public binaries are unsigned and may be blocked by application controls. Atomic `--report` publication remains unavailable on Windows. Capture JSON stdout as UTF-8 without a byte order mark in a private directory.
 
 On Unix, `--report` requires an existing safe directory whose path has no symlink components. It publishes only a new file, with mode `0600`, and refuses overwrite. On macOS, use a physical path under `/private/tmp` or another trusted parent instead of the symlinked `/tmp`. A private directory from `mktemp -d`, resolved with `cd "$report_dir" && pwd -P`, works on both macOS and Linux. See the [report contract](reporting.md).
+
+## Preparing 0.2 locally
+
+The candidate VERSION is `0.2.0-rc.1`. The stable downloads and attestation commands above are for v0.1.0 only. Local packaging accepts an optional `-rc.N` suffix. Public mode refuses it. Use a new private output directory and the pinned Go version when qualifying a release. The scripts use only the Python standard library.
+
+```sh
+go mod verify
+git rev-parse HEAD
+uv run --no-project python scripts/release.py candidate
+(cd candidate && shasum -a 256 -c SHA256SUMS)
+uv run --no-project python scripts/inspect_archives.py candidate
+uv run --no-project python scripts/smoke.py --archives candidate
+```
+
+Record the revision beside the manifest. The reproducible binaries omit VCS stamping. Inspection verifies normalized members, permissions, data, formats, machine IDs and the entire candidate manifest. Only the matching host archive is executed. The public repository cannot use the private candidate artifact workflow.
+
+### Publication checklist for maintainers
+
+1. Obtain separate authorization for source publication, website work and release actions. Resolve the documentation build version/capture mismatch with genuine new evidence. Review Pages triggers before any main branch change. Set VERSION to the approved stable number, update release documentation and changelog, and review the final source change.
+2. Run pinned native CI and advisory checks on the exact source, including Windows local-file policy and the macOS source build. Confirm the canonical repository ID, public visibility, required reviewers on `public-release`, and a clean main revision with all gates green. Verify the release will incur no unauthorized cost.
+3. After explicit tag authorization, create and verify the stable tag on that commit. Set the per-release variable `FAULTLINE_PUBLIC_RELEASE_TAG` to that exact tag and `FAULTLINE_PUBLIC_RELEASE_ENABLED` to `true` only for the approved window. Dispatch **Public release** manually from main with that tag.
+4. Require repeatable Linux amd64, Linux arm64 and Windows amd64 archives and the new native smoke matrix before attestation. Review the checksums, provenance, repository, workflow commit, tag and environment approval. Keep unofficial macOS candidates private.
+5. Review the gated draft and installation commands on supported hosts. Publish only after final approval. Clear both authorization variables. Preserve checksums and provenance. If checks fail, leave the draft unpublished, close the authorization window and investigate. Never silently retarget a tag or replace historical evidence.

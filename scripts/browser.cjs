@@ -1,5 +1,6 @@
 // Optional integration check. Use an installed playwright-core and local Chromium.
-const {chromium} = require("playwright-core");
+const engine = process.env.ENGINE || "chromium";
+const browserType = require("playwright-core")[engine];
 const {spawn} = require("node:child_process");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
@@ -43,7 +44,7 @@ async function main(){
    proc.stdout.once("data",s=>resolve(String(s).match(/http:\/\/127\.0\.0\.1:\d+\//)[0]));
    proc.once("exit",()=>reject(Error("listener unavailable")));proc.once("error",reject);
  });
- browser=await chromium.launch({executablePath:process.env.CHROME,args:["--enable-precise-memory-info"]});
+ browser=await browserType.launch(engine === "chromium" ? {executablePath:process.env.CHROME,args:["--enable-precise-memory-info"]} : {});
  const page=await browser.newPage({viewport:{width:1360,height:760},colorScheme:"light",reducedMotion:"reduce"});
  page.setDefaultTimeout(5000);
  const errors=[];
@@ -64,6 +65,28 @@ async function inspect(page) {
  };
  const upload=async(id,name)=>page.setInputFiles("#"+id,path(name));
  await page.waitForSelector(".trace-mark");
+ for (const colorScheme of ["dark","light"]) {
+   await page.emulateMedia({colorScheme});
+   const minimum=await page.evaluate(()=>{
+     const probe=document.createElement("span");
+     document.body.append(probe);
+     const luminance=token=>{
+       probe.style.color="var(--"+token+")";
+       const rgb=getComputedStyle(probe).color.match(/\d+/g).map(x=>Number(x)/255)
+         .map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+       return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+     };
+     const ratios=[];
+     for(const bg of ["surface","canvas","selected"]) for(const fg of ["text","muted","good","bad","warn"]){
+       const a=luminance(bg),b=luminance(fg);
+       ratios.push((Math.max(a,b)+.05)/(Math.min(a,b)+.05));
+     }
+     probe.remove();
+     return Math.min(...ratios);
+   });
+   assert(minimum>=4.5);
+   console.log(engine,colorScheme,"minimum sampled text contrast",minimum);
+ }
  assert.equal(await page.locator(".trace-mark").count(),12);
  await shot("overview");
  await page.selectOption("#delivery-sort","dispatch_order");
@@ -75,6 +98,8 @@ async function inspect(page) {
  await page.focus("#tab-deliveries");
  await page.keyboard.press("ArrowRight");
  await page.waitForSelector("#assertion-rows tr");
+ assert.equal(await page.evaluate(()=>document.activeElement.id),"tab-assertions");
+ assert(await page.locator("#tab-assertions").evaluate(el=>getComputedStyle(el).outlineStyle!=="none"));
  await shot("invariants");
  await page.fill("#find-id","stock");
  assert.equal(await page.locator("#assertion-rows tr").count(),2);
@@ -92,6 +117,11 @@ async function inspect(page) {
  }
  await page.fill("#query","completion");
  await shot("explorer");
+ if(engine==="chromium"){
+   await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
+   await page.click("#copy-section");
+   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),await page.textContent("#raw-source"));
+ }
  await page.setViewportSize({width:390,height:844});
  await page.click("#tab-deliveries");
  await shot("mobile");
@@ -108,5 +138,14 @@ async function inspect(page) {
  await page.click("#tab-assertions");
  await page.click("#assertion-next");
  assert.equal(await page.textContent("#assertion-rows th"),"#101");
- console.log("Browser integration passed");
+ const exact=JSON.parse(fixture());
+ exact.deliveries=exact.deliveries.slice(0,1);
+ exact.plan.entries=exact.plan.entries.slice(0,1);
+ exact.counts.planned=exact.counts.attempted=exact.counts.reads_completed=exact.counts.headers_received=1;
+ Object.assign(exact.deliveries[0],{dispatch_offset_ns:0,completion_offset_ns:123456789,duration_ns:123456789});
+ const wire=JSON.stringify(exact).replaceAll("123456789","9007199254740993");
+ await page.setInputFiles("#file",{name:"exact.json",mimeType:"application/json",buffer:Buffer.from(wire)});
+ await page.waitForFunction(()=>document.querySelector("#source").textContent==="exact.json");
+ assert((await page.textContent("#interval")).includes("9007199254740993 ns"));
+ console.log(engine,"browser integration passed");
 }

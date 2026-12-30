@@ -4,7 +4,38 @@
   <img src="./site/assets/wordmark-dark.svg" alt="Faultline" width="176">
 </picture>
 
-Faultline is a local-first Go CLI for scheduling bounded HTTP deliveries against literal loopback targets and verifying business state with typed assertions.
+Faultline schedules bounded HTTP deliveries to a literal loopback service and checks its business state. A successful HTTP response can still leave inventory below zero. A saved report lets you inspect the evidence and compare two runs offline.
+
+## Try the 0.2.0 candidate from this checkout
+
+Build with Go 1.25 or later. These Unix commands use two terminals. The public v0.1.0 downloads below predate the workbench commands.
+
+```sh
+go build -o ./faultline ./cmd/faultline
+./faultline demo --mode inventory --port 8084
+```
+
+From the same checkout in the second terminal, reserve six fictional items with each event delivered twice. The [scenario](examples/inventory.yaml) shuffles twelve requests with seed 42. On a fresh instance all five state checks pass.
+
+```sh
+evidence=$(mktemp -d)
+evidence=$(cd "$evidence" && pwd -P)
+./faultline run examples/inventory.yaml --report "$evidence/base.json"
+```
+
+Stop the first demo. Start `./faultline demo --mode oversell --port 8084` there. In the second terminal, run the next commands individually. The second run deliberately exits 3. All twelve responses satisfy the HTTP policy, but three business checks fail.
+
+```sh
+./faultline run examples/inventory.yaml --report "$evidence/candidate.json"
+./faultline diff "$evidence/base.json" "$evidence/candidate.json"
+./faultline ui --report "$evidence/base.json"
+```
+
+Open the printed local address, choose **Compare report**, then select `candidate.json`. The plan matches. The candidate consumed stock twice per event. No delivery or state values appear in these reports. Public identifiers are intentionally visible. Stop both processes with Ctrl+C.
+
+![Inventory comparison in the local inspector](docs/screenshots/comparison.png)
+
+For delayed processing, see [fulfillment and incomplete evidence](docs/quickstart.md#fulfillment-and-incomplete-evidence). The [engineering report](docs/engineering-0.2.md) covers compatibility, measurements and release gates. Windows users can [capture UTF-8 JSON](docs/standalone-quickstart.md) instead of using `--report`.
 
 ## macOS source installation
 
