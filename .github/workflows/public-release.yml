@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing public release tag (v0.1.0)
+        description: Existing stable tag authorized for this release
         required: true
         type: string
 
@@ -28,7 +28,8 @@ jobs:
       github.repository == 'orivstelq/faultline' &&
       github.repository_id == '1478885941' &&
       github.ref == 'refs/heads/main' &&
-      inputs.tag == 'v0.1.0'
+      vars.FAULTLINE_PUBLIC_RELEASE_TAG != '' &&
+      inputs.tag == vars.FAULTLINE_PUBLIC_RELEASE_TAG
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -42,6 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)" = public
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$RELEASE_TAG" = "v$(cat internal/buildinfo/VERSION)"
           ref="refs/tags/$RELEASE_TAG"
           sha=$(git ls-remote --exit-code origin "$ref" "${ref}^{}" |
@@ -58,8 +60,28 @@ jobs:
           path: release-assets/
           if-no-files-found: error
 
-  attest:
+  native:
     needs: package
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: faultline-public-assets
+          path: release-assets
+      - run: python scripts/smoke.py --archives release-assets
+
+  attest:
+    needs: native
     permissions:
       contents: read
       id-token: write
@@ -95,11 +117,13 @@ jobs:
         run: |
           cd release-assets
           sha256sum --check --strict SHA256SUMS
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=${RELEASE_TAG#v}
           assets=(
             SHA256SUMS
-            faultline_0.1.0_linux_amd64.tar.gz
-            faultline_0.1.0_linux_arm64.tar.gz
-            faultline_0.1.0_windows_amd64.zip
+            "faultline_${version}_linux_amd64.tar.gz"
+            "faultline_${version}_linux_arm64.tar.gz"
+            "faultline_${version}_windows_amd64.zip"
           )
           for asset in "${assets[@]}"; do
             gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" \

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0-rc.1 (local candidate)
+
+- Add typed invariants, public identifiers and bounded completion sampling.
+- Keep legacy output at v1. Add v2 sample counts and first and last offsets.
+- Compare and aggregate reports offline, with JUnit and Markdown exports.
+- Inspect paged timelines, assertions, comparisons and exact JSON on loopback.
+- Exercise inventory and fulfillment fixtures. Reduce parsing and validation work.
+- Require an explicitly authorized stable tag and native archive checks before attestation.
+
 ## 0.1.0 (2026-12-01)
 
 [Published release](https://github.com/orivstelq/faultline/releases/tag/v0.1.0)

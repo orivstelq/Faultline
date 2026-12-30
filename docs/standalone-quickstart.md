@@ -51,3 +51,9 @@ On Windows, start the demo with `.\faultline.exe demo --mode fixed --port 8082` 
 ```
 
 `Set-Content` can overwrite an existing file. When the inspector starts, open its printed loopback address. Stop the demo and inspector with Ctrl+C.
+
+## Investigate a business-state change
+
+In this candidate, start `./faultline demo --mode inventory --port 8084`. Use the private report directory above. Run `./faultline run examples/inventory.yaml --report "$report_dir/base.json"` in another terminal. Stop the demo and start a fresh instance with `--mode oversell` on the same port. Repeat the run with a new filename `candidate.json`. Expect exit 3 despite successful HTTP responses. Compare with `./faultline diff "$report_dir/base.json" "$report_dir/candidate.json"`.
+
+For a separate exercise, start `./faultline demo --mode fulfillment --port 8085` and run `./faultline run examples/fulfillment.yaml`. A fresh `stalled` backend leaves completion unresolved, normally reaching the eight-sample limit and exiting 1. Use the Windows JSON capture method above where needed. Use fictional, isolated data throughout.
