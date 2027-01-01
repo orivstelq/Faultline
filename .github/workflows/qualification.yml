@@ -1,0 +1,164 @@
+name: Release qualification
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: faultline-qualification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  GOTOOLCHAIN: local
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+  HOMEBREW_NO_ANALYTICS: '1'
+
+jobs:
+  qualify:
+    name: Qualify / ${{ matrix.target }}
+    if: >-
+      github.event.repository.private == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: linux/amd64, runner: ubuntu-24.04}
+          - {target: linux/arm64, runner: ubuntu-24.04-arm}
+          - {target: darwin/amd64, runner: macos-15-intel}
+          - {target: darwin/arm64, runner: macos-26}
+          - {target: windows/amd64, runner: windows-2025}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: .github/go-version
+          cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify exact head and pinned Go toolchain
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(go env GOVERSION)" = "go$(cat .github/go-version)"
+          go version
+          python --version
+      - name: Reproducible archives and native install, failure recovery, rollback
+        id: native
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: python scripts/hosted_qualification.py "$TARGET" "$RUNNER_TEMP/faultline-qualification"
+      - name: Actual Docker runtime using verified non-root image
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          FAULTLINE_DOCKER_APPROVED: '1'
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/faultline-qualification"
+          python distribution/container.py "$work/archives/RELEASE-MANIFEST.json" "$work/archives" "$work/oci"
+          docker version --format '{{.Server.Version}}'
+          docker build --network=none -t faultline-qualification:local "$work/oci/first/context-${TARGET#*/}"
+          docker image inspect faultline-qualification:local --format '{{.Config.User}} {{.Architecture}}'
+          test "$(docker image inspect faultline-qualification:local --format '{{.Config.User}}')" = '65532:65532'
+          distribution/container_smoke.sh faultline-qualification:local examples
+          test "$(docker image inspect faultline-qualification:local --format '{{.Architecture}}')" = "${TARGET#*/}"
+          echo "FAULTLINE_DOCKER_PASS $TARGET $(git rev-parse HEAD)"
+      - name: Actual Homebrew install, functional test, reinstall
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/faultline-qualification"
+          tap="$work/homebrew-tap"
+          python distribution/generate_formula.py "$work/archives/RELEASE-MANIFEST.json" "$work/archives" "$tap/Formula/faultline.rb"
+          git -C "$tap" init -q
+          git -C "$tap" add Formula/faultline.rb
+          git -C "$tap" -c user.name=Qualification -c user.email=qualification@example.invalid commit -qm 'Local synthetic formula'
+          brew --version
+          brew tap faultline-local/qualification "$tap"
+          trap 'brew uninstall --force faultline-local/qualification/faultline >/dev/null 2>&1 || true; brew untap faultline-local/qualification >/dev/null 2>&1 || true' EXIT
+          brew install --build-from-source faultline-local/qualification/faultline
+          brew test faultline-local/qualification/faultline
+          brew reinstall --build-from-source faultline-local/qualification/faultline
+          brew test faultline-local/qualification/faultline
+          "$(brew --prefix faultline-local/qualification/faultline)/bin/faultline" version
+          echo "FAULTLINE_HOMEBREW_PASS $(go env GOOS)/$(go env GOARCH) $(git rev-parse HEAD)"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        id: node
+        if: always() && matrix.target == 'linux/amd64' && steps.native.outcome == 'success'
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+      - name: Both independent consumers and local Action on exact native archive
+        if: always() && matrix.target == 'linux/amd64' && steps.native.outcome == 'success' && steps.node.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # PostgreSQL is provided by the standard Ubuntu image; use its native
+          # executables and the fixture's own temporary cluster.
+          postgres_bin=$(pg_config --bindir)
+          test -x "$postgres_bin/initdb"
+          export PATH="$postgres_bin:$PATH"
+          uv_tools="$RUNNER_TEMP/faultline-uv"
+          python -m venv "$uv_tools"
+          "$uv_tools/bin/python" -m pip install --disable-pip-version-check 'uv==0.13.14'
+          export PATH="$uv_tools/bin:$PATH"
+          work="$RUNNER_TEMP/faultline-qualification"
+          python scripts/phase3_adopt.py "$work/archives" "$work/baseline" "$work/adoption"
+          python scripts/hosted_consumer_matrix.py "$work"
+          python scripts/final_distribution.py "$work/archives" "$work/isolated install prefix/bin/faultline" "$work/baseline" "$work/distribution"
+          echo "FAULTLINE_CONSUMERS_AND_ACTION_PASS"
+      - name: Start owned synthetic service for the reusable Action
+        id: demo
+        if: always() && matrix.target == 'linux/amd64' && steps.native.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary="$RUNNER_TEMP/faultline-qualification/isolated install prefix/bin/faultline"
+          python3 integrations/action/prepare_demo.py "$binary" "$RUNNER_TEMP/qualification-action-demo" balanced
+          echo "sha256=$(sha256sum "$binary" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "version=$(cat internal/buildinfo/VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Execute the actual composite Action
+        id: action
+        if: always() && matrix.target == 'linux/amd64' && steps.demo.outcome == 'success'
+        uses: ./integrations/action
+        with:
+          version: ${{ steps.demo.outputs.version }}
+          platform: linux/amd64
+          sha256: ${{ steps.demo.outputs.sha256 }}
+          local-binary: ${{ runner.temp }}/faultline-qualification/isolated install prefix/bin/faultline
+          policy: ${{ runner.temp }}/qualification-action-demo/policy.json
+          artifact-dir: faultline-qualified-action
+      - name: Verify actual Action outputs
+        if: always() && matrix.target == 'linux/amd64' && steps.demo.outcome == 'success'
+        env:
+          ACTION_STATUS: ${{ steps.action.outputs.status }}
+          ACTION_EXIT: ${{ steps.action.outputs.exit-code }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$ACTION_STATUS" = PASS
+          test "$ACTION_EXIT" = 0
+          test -s faultline-qualified-action/decision.json
+          echo "FAULTLINE_COMPOSITE_ACTION_PASS"
+      - name: Stop only the owned synthetic service
+        if: always() && matrix.target == 'linux/amd64' && steps.demo.outcome != 'skipped'
+        shell: bash
+        run: python3 integrations/action/prepare_demo.py --stop "$RUNNER_TEMP/qualification-action-demo"

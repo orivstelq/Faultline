@@ -14,7 +14,7 @@ import urllib.request
 
 from artifacts import Asset, VerificationError, host_target, manifest_assets, verify_archive, verify_binary, MAX_ARCHIVE
 
-MARKER='faultline-managed-prefix-v1\n'
+MARKER=b'faultline-managed-prefix-v1\n'
 
 
 def version_check(path,version):
@@ -28,13 +28,13 @@ def install_bytes(data,asset,prefix):
     if prefix.exists():
         if not prefix.is_dir():raise VerificationError('invalid prefix')
         marker=prefix/'.faultline-managed'
-        if any(prefix.iterdir()) and (not marker.is_file() or marker.is_symlink() or marker.stat().st_size!=len(MARKER) or marker.read_text()!=MARKER):raise VerificationError('refusing non-managed prefix')
+        if any(prefix.iterdir()) and (not marker.is_file() or marker.is_symlink() or marker.stat().st_size!=len(MARKER) or marker.read_bytes()!=MARKER):raise VerificationError('refusing non-managed prefix')
     # Version verification is done before changing the selected binary.
     with tempfile.TemporaryDirectory(prefix='faultline-verify-') as directory:
         test=Path(directory)/asset.executable;test.write_bytes(data);test.chmod(0o700);version_check(test,asset.release)
     prefix.mkdir(parents=True,exist_ok=True)
     marker=prefix/'.faultline-managed'
-    if not marker.exists():marker.write_text(MARKER)
+    if not marker.exists():marker.write_bytes(MARKER)
     bin_dir=prefix/'bin'
     if bin_dir.is_symlink():raise VerificationError('refusing linked bin directory')
     bin_dir.mkdir(exist_ok=True)
