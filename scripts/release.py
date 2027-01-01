@@ -136,7 +136,7 @@ def main():
         hashes.append(f"{digest}  {name}")
         manifest_assets.append({"target":f"{target}/{arch}","filename":name,"sha256":digest,"bytes":len(result),"executable":"faultline.exe" if target=="windows" else "faultline","distribution":"macos-local-only" if target=="darwin" else "release-intended"})
         print(f"{target}/{arch}: independent archives are byte-identical ({digest})", flush=True)
-    (args.output / "RELEASE-MANIFEST.json").write_text(json.dumps({"version":1,"release":release,"channel":"public" if args.public else "candidate","assets":manifest_assets}, indent=2)+"\n",encoding="utf-8")
+    (args.output / "RELEASE-MANIFEST.json").write_text(json.dumps({"version":1,"release":release,"channel":"public" if args.public else "candidate","assets":manifest_assets}, indent=2)+"\n",encoding="utf-8",newline="\n")
     (args.output / "SHA256SUMS").write_text("\n".join(sorted(hashes, key=lambda row: row.split()[1])) + "\n",
                                              encoding="ascii", newline="\n")
 
