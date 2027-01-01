@@ -71,6 +71,14 @@ Put `GOBIN` on PATH, or the `bin` directory of the first `GOPATH` entry when `GO
 
 Follow [release verification](docs/release.md#verify-and-use-a-standalone-archive) before extracting. Archives include the executable, examples, and a [standalone quickstart](docs/standalone-quickstart.md). Windows binaries are unsigned and may be blocked by application controls. Atomic `--report` is unavailable on Windows.
 
+## Public integrations
+
+- [Pinned GitHub Action](https://github.com/orivstelq/faultline-action/releases/tag/v0.3.0)
+- [Homebrew tap](https://github.com/orivstelq/homebrew-faultline)
+- [GHCR multi-platform container](https://github.com/orivstelq/Faultline/pkgs/container/faultline)
+- [Go SDK](docs/sdk.md) and [experimental local MCP](docs/mcp.md)
+- [Installation commands and version pins](docs/distribution.md)
+
 ## Try duplicate delivery
 
 Start the bundled backend in one terminal.

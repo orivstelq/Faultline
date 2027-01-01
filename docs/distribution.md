@@ -1,6 +1,37 @@
 # Distribution channels
 
-The [v0.3.0 release](https://github.com/orivstelq/faultline/releases/tag/v0.3.0) provides Linux and Windows archives, checksums and the release manifest. macOS uses the versioned Go source installation. Use dependent Action, tap and registry references only after their official publication and verification.
+The [v0.3.0 release](https://github.com/orivstelq/faultline/releases/tag/v0.3.0) provides Linux and Windows archives, checksums and the release manifest. macOS uses the versioned Go source installation. The release, dedicated Action repository, Homebrew tap and container registry links below are public versioned distribution paths.
+
+
+## Public v0.3.0 integrations
+
+The [dedicated Action release](https://github.com/orivstelq/faultline-action/releases/tag/v0.3.0) can be consumed at its exact immutable commit. For a reviewed Linux AMD64 workflow with a job-owned loopback service and policy:
+
+```yaml
+- uses: orivstelq/faultline-action@1782efe3277c7a5d73c6673009c6e5afc4772790
+  with:
+    version: 0.3.0
+    platform: linux/amd64
+    sha256: 41471b29ad4f8dd96916fa891b603fc0618b9486f30718eb6c8f4c772fa37919
+    policy: ${{ runner.temp }}/reviewed/policy.json
+    artifact-dir: faultline-artifacts
+```
+
+The [public Homebrew tap](https://github.com/orivstelq/homebrew-faultline) selects verified Linux archive checksums and builds the pinned source release on macOS.
+
+```sh
+brew tap orivstelq/faultline
+brew install orivstelq/faultline/faultline
+faultline version
+```
+
+The [public container package](https://github.com/orivstelq/Faultline/pkgs/container/faultline) has Linux AMD64 and ARM64 images. Pin the multi-platform digest when running the local container recipe.
+
+```sh
+docker pull ghcr.io/orivstelq/faultline@sha256:5cb1abd40137b1c939972b5db85d3a2d5f72085e39d602ba8cc03873a9040391
+```
+
+Use the [Go SDK guide](sdk.md) and [experimental local MCP guide](mcp.md) with the versioned CLI and module. A Marketplace listing requires a separate accepted GitHub Developer Agreement; the dedicated pinned Action works directly.
 
 ## Verified installer
 
