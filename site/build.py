@@ -448,12 +448,13 @@ faultline summarize inventory.json oversell.json --format junit</code></pre>
 
 
 def candidate_experience(version):
+    fixture_version = "0.3.0-rc.2" if version == "0.3.0" else version
     source = SITE / "inspector/examples"
 
     def decision(name):
         data = json.loads((source / f"rc2-{name}.json").read_text())
         report = data["runs"][0]["candidate"]
-        if report["faultline_version"] != version:
+        if report["faultline_version"] != fixture_version:
             raise ValueError("Candidate fixture version mismatch")
         return data, report
 
@@ -494,7 +495,7 @@ def candidate_experience(version):
     <a href="examples/effects.yaml" download>Scenario</a>
     <a href="examples/effects-policy.json" download>Policy</a>
   </nav>
-  <p class="demo-note">Prerecorded synthetic reports contain check outcomes and redact observed values. The fixture contract defines the exact duplicate and missing effects. No database runs in this browser.</p>
+  <p class="demo-note">Prerecorded synthetic reports captured with v{fixture_version} contain check outcomes and redact observed values. The fixture contract defines the exact duplicate and missing effects. No database runs in this browser.</p>
 </section>
 <section class="demo" id="history-and-reduction">
   <h2>Final state can hide intermediate violations</h2>
@@ -516,6 +517,8 @@ def write(page, html):
 
 
 def build_inspector(version, released):
+    rich_example = version in ("0.3.0-rc.2", "0.3.0")
+    fixture_version = "0.3.0-rc.2" if rich_example else version
     destination = DIST / "inspector"
     destination.mkdir(parents=True, exist_ok=True)
     shared = ROOT / "internal/ui/assets"
@@ -525,9 +528,9 @@ def build_inspector(version, released):
     html = html.replace('<script src="app.js" defer>', f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script src="browser.js" defer></script><script src="app.js" defer>')
     html = html.replace('{{FAULTLINE_VERSION}}', escape(version + (' · candidate' if version != released else ''))).replace('{{STARTUP_FILENAME}}', '')
     html = html.replace('Open report</button>', 'Open report or decision</button><button id="public-example">Public example</button>')
-    if version != released:
+    if version != released or rich_example:
         html = html.replace('<button id="public-example">Public example</button>', '<button id="public-example">Public example</button><button id="history-example">History example</button>')
-    html = html.replace('<div id="report" hidden>', '<p id="public-note" class="detail-line" hidden>Public fixture: both runs have twelve complete HTTP reads. The compensated handler applies A twice and drops B. The report records the two failed per-key checks; actual values are omitted.</p><div id="report" hidden>')
+    html = html.replace('<div id="report" hidden>', '<p id="public-note" class="detail-line" hidden>Public prerecorded fixture: both runs have twelve complete HTTP reads. The compensated handler applies A twice and drops B. The report records the two failed per-key checks; actual values are omitted.</p><div id="report" hidden>')
     html = html.replace('Open or drop a local Faultline report to inspect client observations.', 'Open or drop a local report or gate decision. Validation runs in this browser. Reports stay in memory.')
     html = html.replace('</main>', f'<p class="detail-line"><a href="../docs/inspector.html">Inspector guide</a> · <a href="{REPO}/releases/tag/v{released}">Released v{released}</a></p></main>')
     (destination / "index.html").write_text(html, encoding="utf-8")
@@ -537,19 +540,19 @@ def build_inspector(version, released):
         copyfile(SITE / "inspector" / name, destination / name)
     for name in ("correct.json", "compensated.json"):
         (destination / "examples").mkdir(exist_ok=True)
-        source = SITE / "inspector/examples" / (("rc2-" if version == "0.3.0-rc.2" else "candidate-" if version != released else "") + name)
-        if version != released:
+        source = SITE / "inspector/examples" / (("rc2-" if rich_example else "candidate-" if version != released else "") + name)
+        if version != released or rich_example:
             decision = json.loads(source.read_text(encoding="utf-8"))
-            if decision["runs"][0]["candidate"]["faultline_version"] != version:
+            if decision["runs"][0]["candidate"]["faultline_version"] != fixture_version:
                 raise ValueError("Regenerate the candidate public bundle with the current candidate CLI")
         copyfile(source, destination / "examples" / name)
-    if version != released:
-        history = SITE / "inspector/examples" / ("rc2-history.json" if version == "0.3.0-rc.2" else "candidate-history.json")
+    if version != released or rich_example:
+        history = SITE / "inspector/examples" / ("rc2-history.json" if rich_example else "candidate-history.json")
         decision = json.loads(history.read_text(encoding="utf-8"))
-        if decision["runs"][0]["candidate"]["faultline_version"] != version:
+        if decision["runs"][0]["candidate"]["faultline_version"] != fixture_version:
             raise ValueError("Regenerate the candidate history example")
         copyfile(history, destination / "examples/history.json")
-        if version == "0.3.0-rc.2":
+        if rich_example:
             for name in ("sampling", "reduction"):
                 copyfile(SITE / f"inspector/examples/rc2-{name}.json", destination / f"examples/{name}.json")
     goroot = Path(subprocess.check_output(["go", "env", "GOROOT"], text=True).strip())
@@ -566,7 +569,7 @@ def build_inspector(version, released):
 def main():
     evidence = json.loads((SITE / "demo/capture.json").read_text(encoding="utf-8"))
     version = (ROOT / "internal/buildinfo/VERSION").read_text(encoding="utf-8").strip()
-    released = evidence["version"]
+    released = version if "-rc." not in version else evidence["version"]
     heading = re.search(rf"^## {re.escape(released)} \(([^)]+)\)$",
                         (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE)
     if not heading or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", heading[1]):
@@ -578,7 +581,7 @@ def main():
 
     preview = f'<p class="detail-line">Unpublished v{escape(version)} candidate preview. The released download links remain v{escape(released)}.</p>' if version != released else ""
     homepage = home(evidence)
-    if version == "0.3.0-rc.2":
+    if version in ("0.3.0-rc.2", "0.3.0"):
         start = homepage.index('  <section class="intro">')
         end = homepage.index('  <section class="demo"', start)
         homepage = homepage[:start] + candidate_experience(version) + homepage[end:]
@@ -659,7 +662,7 @@ def documentation(name, page, evidence):
     if name == "inspector":
         body += f'<p>{a(page,"inspector/index.html","Open static browser inspector")}. Import local reports without a local server or explore the public synthetic example.</p>'
     if name == "cli":
-        body = output(evidence["help"]) + body
+        body = f"<p>Historical CLI capture from v{escape(evidence['version'])}. Current command contracts follow.</p>" + output(evidence["help"]) + body
     if name == "scenarios":
         links = "".join(f'<li>{a(page, f"examples/{file}", label, download=True)}</li>'
                         for file, label in EXAMPLES.items())

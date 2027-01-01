@@ -11,6 +11,7 @@ import tarfile
 
 from release import ROOT, version
 from smoke import archive_smoke, smoke
+from phase1_demo import suite
 
 sys.path.insert(0, str(ROOT / "integrations/action"))
 from artifacts import Asset, VerificationError, host_target, manifest_assets, verify_archive
@@ -98,11 +99,15 @@ def main():
     assert executable.read_bytes() == native_bytes
     smoke(executable, asset.release)
 
+    live = work / "native-live"
+    live.mkdir()
+    suite(str(executable), live)
+
     result = {"target": args.target, "archive_sha256": asset.sha256,
               "manifest_sha256": digest(archives / "RELEASE-MANIFEST.json"),
               "binary_sha256": digest(executable), "rollback": rollback_kind,
               "qualifications": ["reproducible", "archive verification", "native smoke", "install",
-                                 "reinstall", "missing/wrong checksum/version refusal", "rollback", "restore"],
+                                 "reinstall", "missing/wrong checksum/version refusal", "rollback", "restore", "both synthetic gate outcomes"],
               "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()}
     (work / "native-summary.json").write_text(json.dumps(result, indent=2) + "\n")
     print("FAULTLINE_NATIVE " + json.dumps(result), flush=True)

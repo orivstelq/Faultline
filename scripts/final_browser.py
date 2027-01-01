@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the static first-use page and its evidence links in three browsers."""
+from contextlib import nullcontext
+from urllib.request import urlopen
 import argparse
 import json
 import os
@@ -9,13 +11,22 @@ from phase2_browser import static_site, ROOT, cli
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('binary',type=Path);p.add_argument('evidence',type=Path);p.add_argument('--capture',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('binary',type=Path);p.add_argument('evidence',type=Path);p.add_argument('--capture',type=Path);p.add_argument('--url');a=p.parse_args()
     a.evidence.mkdir(parents=True)
     fixtures=ROOT/'site/dist/inspector/examples'
+    if a.url:
+        if a.url != 'https://faultline.sidbajoji.dev/':
+            raise ValueError("Only the existing public production site may be verified")
+        fixtures=a.evidence/'public-fixtures';fixtures.mkdir()
+        for name in ('correct','compensated','history','sampling'):
+            with urlopen(a.url+'inspector/examples/'+name+'.json',timeout=15) as response:
+                data=response.read(2*1024*1024+1)
+                assert len(data)<=2*1024*1024
+            (fixtures/f'{name}.json').write_bytes(data)
     for name,code in [('correct',0),('compensated',3),('history',3),('sampling',0)]:
         actual,decision=cli(str(a.binary.resolve()),'gate-report',fixtures/f'{name}.json')
         assert actual==code and decision['exit_code']==code
-    with static_site() as inspector,sync_playwright() as playwright:
+    with (nullcontext(a.url+'inspector/') if a.url else static_site()) as inspector,sync_playwright() as playwright:
         home=inspector.removesuffix('inspector/')
         for name in ('chromium','firefox','webkit'):
             browser_type=getattr(playwright,name)
@@ -87,6 +98,14 @@ def main():
                 assert page.locator('meta[name=description]').get_attribute('content')
             page.goto(home+'#history-and-reduction')
             expect(page.locator('#history-and-reduction')).to_be_visible()
+            page.goto(inspector)
+            page.locator('#public-example').click()
+            expect(page.locator('#public-note')).to_be_visible()
+            expect(page.locator('#change')).to_have_text('observed degradation')
+            expect(page.locator('#pairs')).to_contain_text('effect-A')
+            expect(page.locator('#pairs')).to_contain_text('effect-B')
+            page.locator('#history-example').click()
+            expect(page.locator('#policy-status')).to_have_text('FAIL')
             assert all(url.startswith(home) for url in requests),requests
             (a.evidence/f'{name}.json').write_text(json.dumps({'status':'PASS','widths':[320,768,1280,1920],'keyboard':True,'local_downloads':True,'contrast':True,'use_case_pages':3,'requests':len(requests)})+'\n')
             context.close();browser.close()

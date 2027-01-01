@@ -20,7 +20,7 @@ Use PowerShell on Windows.
 .\faultline.exe plan examples/seeded-delays.yaml
 ```
 
-Planning makes zero target connections. Windows binaries are unsigned and may be blocked by application controls. For macOS, install from source with `go install github.com/orivstelq/faultline/cmd/faultline@v0.2.0`. Follow your local policy for either platform.
+Planning makes zero target connections. Windows binaries are unsigned and may be blocked by application controls. For macOS, install from source with `go install github.com/orivstelq/faultline/cmd/faultline@v0.3.0`. Follow your local policy for either platform.
 
 ## Run a demo and inspect its result
 
@@ -58,13 +58,13 @@ Start `./faultline demo --mode inventory --port 8084`. Use the private report di
 
 For a separate exercise, start `./faultline demo --mode fulfillment --port 8085` and run `./faultline run examples/fulfillment.yaml`. A fresh `stalled` backend leaves completion unresolved, normally reaching the eight-sample limit and exiting 1. Use the Windows JSON capture method above where needed. Use fictional, isolated data throughout.
 
-## Unpublished 0.3 candidate archives
+## Faultline 0.3 gates and consumer examples
 
-Candidate archives also contain the reviewed synthetic effects policy and two independent consumer examples. After checking the candidate archive against its separately reviewed SHA-256 manifest, extract to a fresh directory. Use the supplied binary locally without replacing an installed release. A macOS candidate archive is unsigned/unnotarized and is only a local qualification artifact. macOS stable source installation above remains the rollback path.
+Release archives also contain the reviewed synthetic effects policy and two independent consumer examples. After checking the release archive against its separately reviewed SHA-256 manifest, extract to a fresh directory. Use the supplied binary locally without replacing an installed release. macOS standalone archives are local qualification artifacts and are excluded from the public release pending signing and notarization. Use the versioned source installation above on macOS.
 
 ```sh
 node examples/lifecycle-consumer/run.mjs --binary ./faultline --case double-drop
 node examples/lifecycle-consumer/run.mjs --binary ./faultline --case correct
 ```
 
-Execute individually. The candidate should return 3 then 0. For Python/PostgreSQL use `FAULTLINE_BINARY=/absolute/path/to/faultline examples/team-ci/run.sh --candidate-mode compensated` against an isolated local cluster. Native PostgreSQL, uv and Python 3.12 are required for that fixture. No Go development checkout is needed. Use `faultline gate-report` to inspect a saved decision. Windows must use JSON stdout for report capture; the Unix PostgreSQL harness and Unix shell template require a compatible host. Native Windows archive qualification is a separate check.
+Execute individually. The two gates should return 3 then 0. For Python/PostgreSQL use `FAULTLINE_BINARY=/absolute/path/to/faultline examples/team-ci/run.sh --candidate-mode compensated` against an isolated local cluster. Native PostgreSQL, uv and Python 3.12 are required for that fixture. No Go development checkout is needed. Use `faultline gate-report` to inspect a saved decision. Windows must use JSON stdout for report capture; the Unix PostgreSQL harness and Unix shell template require a compatible host. The native Windows archive can be verified through the release checks.

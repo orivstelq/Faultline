@@ -51,3 +51,5 @@ For the workbench views, capture the inventory, oversell, fulfillment and stalle
 The generated static inspector is at `inspector/index.html`. It uses the Go validator and comparator in a WebAssembly worker; report bytes stay local to the browser. The public example is `inspector/index.html#public-example`. The generator copies only explicitly selected synthetic fixtures and the Go runtime shim with its BSD license.
 
 For the RC2 preview, run `scripts/final_browser.py` against the built site and exact candidate CLI. Its optional `--capture` argument captures the actual 1200 × 630 homepage with the failure selected. See the [synthetic fixture provenance](inspector/examples/README.md). Canonical and sitemap URLs describe the existing deployment destination; new candidate pages remain preview-only pending publication.
+
+The v0.3.0 site displays the immutable redacted RC2 fixtures as explicitly labeled prerecorded examples. The stable CLI and browser validator verify those same decisions; the matching hosted consumers independently execute stable-version scenarios. The old v0.2.0 screenshots and CLI capture remain historical evidence.

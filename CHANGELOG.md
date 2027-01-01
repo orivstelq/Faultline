@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2027-01-01)
+
+[Release notes](docs/0.3.0.md)
+
+- Required reviewed business gates and bounded reduction of synthetic owned failures.
+- Standalone PostgreSQL and SQLite examples with independent effect and committed-history verification.
+- Offline browser inspection, verified distribution, typed Go SDK, and experimental local MCP adapter.
+
 ## 0.3.0-rc.2 (unpublished candidate)
 
 [Candidate release notes](docs/0.3.0-rc.2.md)

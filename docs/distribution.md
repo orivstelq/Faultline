@@ -1,13 +1,13 @@
-# Distribution channels (unpublished candidate)
+# Distribution channels
 
-Faultline's approved stable release remains [v0.2.0](https://github.com/orivstelq/faultline/releases/tag/v0.2.0). The candidate's binary manifest, Action, Homebrew formula and OCI images are local engineering artifacts. No candidate release, registry image, Marketplace listing, tap or Go module reference is advertised as published.
+The [v0.3.0 release](https://github.com/orivstelq/faultline/releases/tag/v0.3.0) provides Linux and Windows archives, checksums and the release manifest. macOS uses the versioned Go source installation. Use dependent Action, tap and registry references only after their official publication and verification.
 
 ## Verified installer
 
-The package builder emits `RELEASE-MANIFEST.json` v1 and `SHA256SUMS` from actual archives. Review the manifest or obtain an independently trusted digest before installation. Select the exact native target (Linux/macOS AMD64 or ARM64, or Windows AMD64). The candidate macOS archives are local-only, linker-ad-hoc development artifacts pending Developer ID signing and notarization.
+The package builder emits `RELEASE-MANIFEST.json` v1 and `SHA256SUMS` from actual archives. Review the manifest or obtain an independently trusted digest before installation. Select the exact published native target (Linux AMD64 or ARM64, or Windows AMD64). macOS qualification archives remain local-only pending Developer ID signing and notarization.
 
 ```sh
-python3 integrations/action/install.py --manifest /approved/RELEASE-MANIFEST.json --platform darwin/arm64 --archive /approved/faultline_0.3.0-rc.2_darwin_arm64.tar.gz --prefix /physical/new-prefix
+python3 integrations/action/install.py --manifest /approved/RELEASE-MANIFEST.json --platform linux/arm64 --archive /approved/faultline_0.3.0_linux_arm64.tar.gz --prefix /physical/new-prefix
 ```
 
 Use a new isolated physical prefix, not a system install. Reinstall repeats digest, architecture and version verification before atomic binary replacement. A missing or incorrect archive leaves the selected executable intact. Roll back by repeating installation with the previously verified v0.2.0 manifest/digest and archive for the same native platform. On macOS, v0.2.0 was released as source installation rather than a public standalone archive; use a locally verified source-built v0.2.0 binary with `--version 0.2.0 --sha256 REVIEWED_BINARY_SHA256 --binary /approved/local/faultline`. This never replaces a global executable. The native installer supports a version-pinned stable HTTPS download only with independently reviewed SHA-256; prepublication candidates require explicit local archive/binary input.
@@ -22,7 +22,7 @@ Use a new isolated physical prefix, not a system install. Reinstall repeats dige
 python3 distribution/generate_formula.py /approved/RELEASE-MANIFEST.json /approved/archives /new/Formula/faultline.rb
 ```
 
-This generates a local fixture formula using actual archive checksums for available macOS and Linux targets. Ruby syntax and the formula's declared functional test can be exercised in an isolated native fixture prefix. Actual Homebrew tap installation and publication await an authorized isolated Homebrew environment and verified released assets. Never publish the local `file://` formula. The [Homebrew Formula Cookbook](https://docs.brew.sh/Formula-Cookbook) documents platform-specific declarations and functional tests.
+This generates a local fixture formula using actual archive checksums for available macOS and Linux targets. Ruby syntax and the formula's declared functional test can be exercised in an isolated native fixture prefix. Actual macOS fixture installation and functional testing run in isolated native hosted environments. Public macOS installation uses source builds until signed and notarized standalone archives exist. Never publish the local `file://` formula. The [Homebrew Formula Cookbook](https://docs.brew.sh/Formula-Cookbook) documents platform-specific declarations and functional tests.
 
 ## Containers
 
@@ -32,7 +32,7 @@ python3 distribution/container.py /approved/RELEASE-MANIFEST.json /approved/arch
 
 The generator verifies exact Linux archives, creates two deterministic scratch OCI image layouts (both architectures), checks content hashes, executable mode, numeric non-root UID/GID 65532 and report-directory ownership, and prepares narrow Docker contexts containing only the verified executable, notices and owned directories. The image has a read-only root by default in the runtime recipe; write evidence into an explicit mounted report directory under the caller's non-root UID. Network delivery remains literal loopback. No privileged containers, mounted Docker socket, relaxed target or registry publication is needed.
 
-On an authorized Linux Docker host, build the exact context without network (`docker build --network=none -t faultline-local /new/oci-output/first/context-amd64`) and run `FAULTLINE_DOCKER_APPROVED=1 distribution/container_smoke.sh faultline-local examples`. The demo starts with `--network none`. The CLI joins that exact container's network namespace, so both see the demo's literal `127.0.0.1`. The script checks pass/fail exit propagation, report ownership/mode, and tears down its own fixture. The local Apple Silicon workstation has no authorized Docker Desktop/runtime execution, so OCI bytes can be built and inspected locally while runtime qualification is a separate gate. See [Docker scratch base images](https://docs.docker.com/build/building/base-images/) and [container networking](https://docs.docker.com/engine/network/).
+On an authorized Linux Docker host, build the exact context without network (`docker build --network=none -t faultline-local /new/oci-output/first/context-amd64`) and run `FAULTLINE_DOCKER_APPROVED=1 distribution/container_smoke.sh faultline-local examples`. The demo starts with `--network none`. The CLI joins that exact container's network namespace, so both see the demo's literal `127.0.0.1`. The script checks pass/fail exit propagation, report ownership/mode, and tears down its own fixture. The native hosted Linux qualification runs both AMD64 and ARM64 Docker runtime tests in fresh runner environments. See [Docker scratch base images](https://docs.docker.com/build/building/base-images/) and [container networking](https://docs.docker.com/engine/network/).
 
 ## Maintenance and release order
 

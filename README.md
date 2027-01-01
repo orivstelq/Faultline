@@ -6,18 +6,18 @@
 
 Faultline schedules bounded HTTP deliveries to a literal loopback service and checks its business state. A successful HTTP response can still leave inventory below zero. A saved report lets you inspect the evidence and compare two runs offline.
 
-## Candidate quickstart
+## Quickstart
 
-From the reviewed unpublished 0.3.0-rc.2 source, build locally and start a fresh demo in one terminal:
+From the v0.3.0 source, build locally and start a fresh demo in one terminal:
 
 ```sh
 go build -o ./faultline ./cmd/faultline
 ./faultline demo --mode balanced --port 8086
 ```
 
-In a second terminal, run `./faultline gate examples/effects-policy.json`. Stop the first demo and repeat with `--mode compensated`. Both complete twelve HTTP requests, six reservations and two remaining units. The compensated case duplicates A and loses B; its required gate exits 3. See [distribution](docs/distribution.md) for local candidate installers and integrations and [use cases](docs/use-cases.md) for standalone consumers.
+In a second terminal, run `./faultline gate examples/effects-policy.json`. Stop the first demo and repeat with `--mode compensated`. Both complete twelve HTTP requests, six reservations and two remaining units. The compensated case duplicates A and loses B; its required gate exits 3. See [distribution](docs/distribution.md) for verified installers and integrations and [use cases](docs/use-cases.md) for standalone consumers.
 
-## Verify inventory with Faultline 0.2.0
+## Verify inventory with Faultline
 
 Build with Go 1.25 or later. These Unix commands use two terminals.
 
@@ -46,14 +46,14 @@ Open the printed local address, choose **Compare report**, then select `candidat
 
 ![Inventory comparison in the local inspector](site/assets/workbench/comparison.png)
 
-For delayed processing, see [fulfillment and incomplete evidence](docs/quickstart.md#fulfillment-and-incomplete-evidence). See the [workbench guide](https://faultline.sidbajoji.dev/docs/inspector.html), [release notes](docs/0.2.0.md) and [benchmark methodology](docs/benchmarks.md). Windows users can [capture UTF-8 JSON](docs/standalone-quickstart.md) instead of using `--report`.
+For delayed processing, see [fulfillment and incomplete evidence](docs/quickstart.md#fulfillment-and-incomplete-evidence). See the [workbench guide](https://faultline.sidbajoji.dev/docs/inspector.html), [release notes](docs/0.3.0.md) and [benchmark methodology](docs/benchmarks.md). Windows users can [capture UTF-8 JSON](docs/standalone-quickstart.md) instead of using `--report`.
 
 ## macOS source installation
 
 Use a patched Go toolchain. The module requires Go 1.25 or later. The release build uses Go 1.26.12.
 
 ```sh
-go install github.com/orivstelq/faultline/cmd/faultline@v0.2.0
+go install github.com/orivstelq/faultline/cmd/faultline@v0.3.0
 faultline version
 ```
 
@@ -61,13 +61,13 @@ Put `GOBIN` on PATH, or the `bin` directory of the first `GOPATH` entry when `GO
 
 ## Standalone downloads
 
-[Faultline v0.2.0](https://github.com/orivstelq/faultline/releases/tag/v0.2.0) provides standalone archives for these platforms.
+[Faultline v0.3.0](https://github.com/orivstelq/faultline/releases/tag/v0.3.0) provides standalone archives for these platforms.
 
 | Platform | Download |
 | --- | --- |
-| Linux AMD64 | [tar.gz](https://github.com/orivstelq/faultline/releases/download/v0.2.0/faultline_0.2.0_linux_amd64.tar.gz) |
-| Linux ARM64 | [tar.gz](https://github.com/orivstelq/faultline/releases/download/v0.2.0/faultline_0.2.0_linux_arm64.tar.gz) |
-| Windows AMD64 | [ZIP](https://github.com/orivstelq/faultline/releases/download/v0.2.0/faultline_0.2.0_windows_amd64.zip) |
+| Linux AMD64 | [tar.gz](https://github.com/orivstelq/faultline/releases/download/v0.3.0/faultline_0.3.0_linux_amd64.tar.gz) |
+| Linux ARM64 | [tar.gz](https://github.com/orivstelq/faultline/releases/download/v0.3.0/faultline_0.3.0_linux_arm64.tar.gz) |
+| Windows AMD64 | [ZIP](https://github.com/orivstelq/faultline/releases/download/v0.3.0/faultline_0.3.0_windows_amd64.zip) |
 
 Follow [release verification](docs/release.md#verify-and-use-a-standalone-archive) before extracting. Archives include the executable, examples, and a [standalone quickstart](docs/standalone-quickstart.md). Windows binaries are unsigned and may be blocked by application controls. Atomic `--report` is unavailable on Windows.
 

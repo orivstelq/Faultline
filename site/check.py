@@ -64,8 +64,8 @@ def check(root):
             checked.add((target, fragment))
 
     # The release site must not mix versions or link unofficial targets.
-    version = json.loads((DIST.parent / "demo/capture.json").read_text(encoding="utf-8"))["version"]
     candidate = (DIST.parents[1] / "internal/buildinfo/VERSION").read_text().strip()
+    version = candidate if "-rc." not in candidate else json.loads((DIST.parent / "demo/capture.json").read_text(encoding="utf-8"))["version"]
     release = "https://github.com/orivstelq/faultline/releases"
     expected = {f"{release}/download/v{version}/faultline_{version}_{platform}"
                 for platform in ("linux_amd64.tar.gz", "linux_arm64.tar.gz", "windows_amd64.zip")}
@@ -89,6 +89,13 @@ def check(root):
             example = json.loads((root / "inspector/examples" / f"{name}.json").read_text(encoding="utf-8"))
             if example["runs"][0]["candidate"]["faultline_version"] != candidate:
                 errors.append(f"Public example {name} not captured from candidate")
+    if candidate == "0.3.0":
+        for name in ("correct", "compensated", "history", "sampling"):
+            example = json.loads((root / "inspector/examples" / f"{name}.json").read_text(encoding="utf-8"))
+            if example["runs"][0]["candidate"]["faultline_version"] != "0.3.0-rc.2":
+                errors.append(f"Public prerecorded example {name} lost its capture identity")
+        if "captured with v0.3.0-rc.2" not in (root / "index.html").read_text():
+            errors.append("Missing public fixture provenance")
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1

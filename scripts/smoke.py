@@ -30,7 +30,7 @@ def smoke(binary, version, examples=ROOT / "examples"):
     help_text=check(binary,"help")
     if "faultline ui" not in help_text:
         raise SystemExit("UI command missing from help")
-    if "-rc." in version and any(command not in help_text for command in ("faultline gate ","faultline gate-report ","faultline reduce ")):
+    if version.startswith("0.3.") and any(command not in help_text for command in ("faultline gate ","faultline gate-report ","faultline reduce ")):
         raise SystemExit("candidate public command missing from help")
     scenario = examples / "seeded-delays.yaml"
     plan = json.loads(check(binary, "plan", scenario))

@@ -55,7 +55,7 @@ for directory, names in {
     for name in names:
         path=f"{directory}/{name}"
         ASSETS[path]=path
-for name in ("0.3.0-rc.2.md", "distribution.md", "sdk.md", "mcp.md", "use-cases.md"):
+for name in ("0.3.0-rc.2.md", "0.3.0.md", "distribution.md", "sdk.md", "mcp.md", "use-cases.md"):
     ASSETS[f"docs/{name}"]=f"docs/{name}"
 ASSET_MODES = {"examples/team-ci/run.sh": 0o755}
 
