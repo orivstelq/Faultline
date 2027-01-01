@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "candidate": "0.3.0-rc.1",
+  "before_measurement": {
+    "sizes": [
+      2,
+      100,
+      1000
+    ],
+    "repeated_concurrency": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "full_legal_concurrency_sweep": true,
+    "paired_repetitions": 3,
+    "extra_sweep_repetitions": 1,
+    "delayed_repetitions": 3,
+    "delayed_worker_ms": 60,
+    "component_benchmark_repetitions": 3,
+    "component_bench_time_ms": 60,
+    "browser_open_samples": 4,
+    "paired_seeds": [
+      7,
+      42,
+      99
+    ],
+    "seed_repetitions": 2,
+    "triage": {
+      "cli_median_relative_increase": 0.25,
+      "cli_median_absolute_increase_ms": 2,
+      "component_allocation_relative_increase": 0.15,
+      "component_allocation_absolute_increase_bytes": 1024
+    }
+  },
+  "mandatory_cases": {
+    "postgres": {
+      "correct-decision": "PASS",
+      "compensated-decision": "FAIL",
+      "wrong-amount-decision": "FAIL",
+      "substitute-decision": "FAIL",
+      "missing-job-decision": "FAIL",
+      "stalled-decision": "INCONCLUSIVE",
+      "identity-decision": "PASS",
+      "tenant-collision-decision": "FAIL",
+      "uncertain-decision": "INCONCLUSIVE",
+      "restart-decision": "PASS"
+    },
+    "lifecycle": "examples/lifecycle-consumer/expectations.json",
+    "team": {
+      "failing": "FAIL",
+      "correct": "PASS",
+      "required-no-baseline": "INCONCLUSIVE",
+      "advisory-no-baseline": "PASS",
+      "mismatched": "INCONCLUSIVE",
+      "canceled": "CANCELED",
+      "export-cannot-mask": "FAIL",
+      "mapped-service": "PASS"
+    },
+    "classification": {
+      "deterministic_fault": "must FAIL",
+      "valid_control": "must PASS",
+      "incomplete_observation": "must INCONCLUSIVE",
+      "infrastructure_error": "must ERROR",
+      "sampling_unobserved": "must not claim history continuity"
+    },
+    "lifecycle_additional": {
+      "concurrent-retry": "PASS",
+      "restart-uncertain": "INCONCLUSIVE",
+      "restart-correct": "PASS"
+    },
+    "runner_without_gate": {
+      "skipped": {
+        "status": "INCONCLUSIVE",
+        "exit_code": 4
+      },
+      "failed-setup": {
+        "status": "ERROR",
+        "exit_code": 1
+      }
+    }
+  },
+  "compatibility": "All original tracked fixtures, paired diff and summary JSON, command exit codes, legacy schema versions and immutable fixture bytes must match the audited baseline.",
+  "pacing_amendment": {
+    "reason": "First paired run encountered shared baseline and candidate connection_failed outcomes after rapid cumulative fresh HTTP connections; isolated 1000-delivery retries passed. Keep original samples; repeat unchanged sizes, concurrency, repetitions, and triage with cooldown outside measured commands.",
+    "planned_deliveries_per_cooldown": 4000,
+    "cooldown_seconds": 10
+  },
+  "triage_followup": {
+    "reason": "Paced matrix flagged one 1000-delivery width-32 delayed completion wall median; repeat exactly that condition using five alternating pairs, same pacing and original threshold.",
+    "paired_repetitions": 5
+  }
+}

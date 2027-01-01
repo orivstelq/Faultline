@@ -3,12 +3,14 @@
 const byID = (id) => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
 const MAX_BYTES = 2 * 1024 * 1024;
+const browserAdapter = window.faultlineBrowser;
+const MAX_IMPORT = browserAdapter ? 32 * 1024 * 1024 : MAX_BYTES;
 const dash = "—";
 let rawJSON = "";
 let currentReport;
 let currentFilename;
 let request;
-let selectedMark, baseFile, comparison;
+let selectedMark, baseFile, comparison, currentDecision;
 let deliveryPage = 0, diffPage = 0;
 
 function element(tag, text, className) {
@@ -287,8 +289,13 @@ function renderAssertionPage(assertions, page) {
     const outcome = cell();
     outcome.append(statusText(assertion.outcome));
     const availability = {not_evaluated:"Not evaluated", missing:"Missing"}[assertion.outcome] || "Evaluated";
+    const evidence = cell();
+    const inspect = element("button",availability);
+    inspect.setAttribute("aria-label","Inspect evidence for " + (assertion.public_id || "assertion "+assertion.id));
+    inspect.onclick=()=>{byID("section").value="verification";byID("query").value=assertion.public_id ? `"public_id": "${assertion.public_id}"` : `"id": ${assertion.id}`;showTab(byID("tab-raw"));byID("raw-source").focus()};
+    evidence.append(inspect);
     row.append(cell("#" + assertion.id, true), cell(assertion.public_id || dash), cell(assertion.operator || dash),
-      cell(assertion.role || dash), outcome, cell(availability));
+      cell(assertion.role || dash), outcome, evidence);
     return row;
   });
 }
@@ -322,6 +329,7 @@ function renderPlan(report) {
 }
 
 function showReport(text, filename) {
+  const renderingStarted = performance.now();
   const report = parseReport(text);
   currentReport = report;
   currentFilename = filename || "Startup report";
@@ -338,6 +346,7 @@ function showReport(text, filename) {
   deliveryPage = 0;
   showTab(byID("tab-deliveries"));
   byID("copy").hidden = false;
+  byID("reset").hidden = false;
   const source = byID("source");
   source.textContent = currentFilename;
   source.title = currentFilename;
@@ -348,6 +357,7 @@ function showReport(text, filename) {
   byID("report").hidden = false;
   byID("empty").hidden = true;
   updateTrace();
+  performance.measure("faultline-render", {start: renderingStarted, end: performance.now()});
 }
 
 function notice(message, kind = "error") {
@@ -358,41 +368,82 @@ function notice(message, kind = "error") {
   banner.hidden = !message;
 }
 
-async function loadReport(file) {
-  if (request) request.abort();
-  const pending = new AbortController();
-  request = pending;
-  if (file && file.size > MAX_BYTES) {
-    notice("Report exceeds 2 MiB.");
-    return;
+function pendingRequest() {
+  request?.abort();
+  const pending = request = new AbortController();
+  byID("cancel").hidden = false;
+  return pending;
+}
+function finished(pending) {
+  if (request === pending) { byID("cancel").hidden = true; request = null; }
+}
+function importError(error) {
+  return {invalid:"Invalid report.",unsupported:"Unsupported report version.",too_large:"Report exceeds the import limit.",validator_unavailable:"Browser validator unavailable."}[error.message] || "Could not load report.";
+}
+function showDecision(value,filename) {
+  currentDecision = value;
+  const d = parseReport(value.text);
+  byID("policy-result").hidden = false;
+  setResult("policy-status",d.status,{PASS:"good",FAIL:"bad"}[d.status] || "warn");
+  byID("policy-comparison").textContent = "Comparison: " + d.comparison;
+  byID("policy-reasons").textContent = d.reasons.map(r => [r.scenario,r.side,r.status,label(r.code)].filter(Boolean).join(" · ")).join(" | ");
+  byID("policy-json").textContent = value.text;
+  byID("policy-export").open = false;
+  const members = value.members || [];
+  byID("policy-members").replaceChildren(...members.map(member => {
+    const button = element("button", member.scenario + " · " + member.side);
+    button.onclick = () => { baseFile = new Blob([member.text]); showReport(member.text,member.scenario+" · "+member.side); };
+    return button;
+  }));
+  const first = members.find(item=>item.side==="candidate") || members[0];
+  if (first) { baseFile = new Blob([first.text]); showReport(first.text,first.scenario+" · "+first.side); }
+  else { currentReport = null; rawJSON = ""; baseFile = null; byID("report").hidden = true; byID("empty").hidden = true; byID("copy").hidden=true; byID("compare").hidden=true; byID("source").textContent=filename; }
+  byID("reset").hidden=false;
+  const baseline = first && members.find(item=>item.scenario===first.scenario && item.side==="baseline");
+  if (baseline && baseline!==first && browserAdapter) {
+    const button=element("button","Compare embedded runs");
+    button.onclick=async()=>{const pending=pendingRequest();notice("Comparing reports…","progress");try{baseFile=new Blob([baseline.text]);showReport(baseline.text,baseline.scenario+" · baseline");const result=await browserAdapter.compare(baseFile,new Blob([first.text]),pending.signal);if(!pending.signal.aborted){comparison=parseReport(result.text);renderComparison(first.scenario+" · candidate");notice("");}}catch(error){if(!pending.signal.aborted)notice(importError(error))}finally{finished(pending)}};
+    byID("policy-members").append(button);
   }
+}
+async function loadReport(file) {
+  if (browserAdapter && !file) return;
+  if (file && file.size > MAX_IMPORT) { notice("Report exceeds the import limit."); return; }
+  if(byID("public-note"))byID("public-note").hidden=true;
+  const pending = pendingRequest();
+  const started = performance.now();
   if (file) notice("Validating report…", "progress");
   try {
     const original = file ? new Blob([await file.arrayBuffer()]) : null;
-    const response = await fetch(file ? "/api/validate" : "/api/report", file ? {
-      method: "POST", headers: {"Content-Type": "application/json"}, body: original, signal: pending.signal,
-    } : {signal: pending.signal});
     if (pending.signal.aborted) return;
-    if (response.status === 204) return;
-    if (!response.ok) {
-      notice({
-        400: "Invalid report.",
-        413: "Report exceeds 2 MiB.",
-        422: "Unsupported report version.",
-        503: "Inspector busy. Try again.",
-      }[response.status] || "Could not load the report.");
-      return;
+    let value;
+    if (browserAdapter) value = await browserAdapter.validate(original,pending.signal);
+    else {
+      const response = await fetch(file ? "/api/validate" : "/api/report", file ? {
+        method:"POST",headers:{"Content-Type":"application/json"},body:original,signal:pending.signal,
+      } : {signal:pending.signal});
+      if(response.status===204)return;
+      if(!response.ok){notice({400:"Invalid report.",413:"Report exceeds 2 MiB.",422:"Unsupported report version.",503:"Inspector busy. Try again."}[response.status] || "Could not load the report.");return;}
+      value={kind:"report",text:await response.text()};
     }
-    const text = await response.text();
-    if (!pending.signal.aborted) {
-      baseFile = original;
-      showReport(text, file ? file.name : byID("source").dataset.startupName);
-      notice("");
-    }
-  } catch (error) {
-    if (!pending.signal.aborted && error.name !== "AbortError") notice("Could not load report.");
-  }
+    if (pending.signal.aborted) return;
+    if(value.kind==="decision") showDecision(value,file.name);
+    else { currentDecision=null; byID("policy-result").hidden=true; byID("policy-json").textContent=""; byID("policy-members").replaceChildren(); baseFile = original; showReport(value.text,file ? file.name : byID("source").dataset.startupName); }
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    if(pending.signal.aborted)return;
+    performance.measure("faultline-open",{start:started,end:performance.now()});
+    notice("");
+  } catch(error) { if(!pending.signal.aborted) notice(importError(error)); }
+  finally { finished(pending); }
 }
+byID("cancel").onclick=()=>{request?.abort();request=null;byID("cancel").hidden=true;notice("Canceled.","progress")};
+byID("reset").onclick=()=>{
+  request?.abort();request=null;browserAdapter?.reset();currentReport=null;currentDecision=null;comparison=null;baseFile=null;rawJSON="";sectionText="";
+  for(const id of ["report","policy-result","compare","copy","reset","cancel"])byID(id).hidden=true;
+  for(const id of ["raw-source","source","policy-json","policy-reasons","policy-members","delivery-rows","assertion-rows","plan-rows","delta","pairs"])byID(id).replaceChildren();
+  if(byID("public-note"))byID("public-note").hidden=true;
+  byID("source").removeAttribute("title");byID("empty").hidden=false;notice("");byID("choose").focus();
+};
 
 byID("choose").addEventListener("click", () => byID("file").click());
 byID("file").addEventListener("change", (event) => {
@@ -549,23 +600,20 @@ byID("second").onchange = async event => {
   event.target.value="";
   if (!file) return;
   if(file.size>MAX_BYTES) return notice("Candidate exceeds 2 MiB.");
-  request?.abort();
-  const pending=request=new AbortController();
+  const pending=pendingRequest();
+  notice("Comparing reports…","progress");
   try {
-    const res=await fetch("/api/compare",{
-      method:"POST", signal:pending.signal,
-      headers:{"Content-Type":"application/octet-stream","X-Base-Bytes":String(baseFile?.size || 0)},
-      body:new Blob(baseFile ? [baseFile,file] : [file])
-    });
-    if (!res.ok) throw Error();
-    const data=parseReport(await res.text());
-    if(pending.signal.aborted) return;
-    comparison=data;
-    renderComparison(file.name);
-    notice("");
-  } catch {
-    if(!pending.signal.aborted) notice("Could not compare candidate. Previous evidence retained.");
-  }
+    let text;
+    if(browserAdapter) text=(await browserAdapter.compare(baseFile,file,pending.signal)).text;
+    else {
+      const res=await fetch("/api/compare",{method:"POST",signal:pending.signal,headers:{"Content-Type":"application/octet-stream","X-Base-Bytes":String(baseFile?.size || 0)},body:new Blob(baseFile ? [baseFile,file] : [file])});
+      if(!res.ok)throw Error();text=await res.text();
+    }
+    if(pending.signal.aborted)return;
+    comparison=parseReport(text);renderComparison(file.name);notice("");
+  } catch(error) {if(!pending.signal.aborted)notice(browserAdapter ? importError(error) : "Could not compare candidate. Previous evidence retained.");}
+  finally {finished(pending);}
+
 };
 
 // The server emits indented, canonical JSON. Slice complete top-level
@@ -607,4 +655,18 @@ byID("copy-section").onclick=async()=>{
   try {await navigator.clipboard.writeText(sectionText);notice("Section copied.","success")}
   catch {notice("Clipboard unavailable. Select the JSON to copy it.")}
 };
-loadReport();
+if(browserAdapter){
+  const example=byID("public-example");
+  if(example)example.onclick=async()=>{
+    const pending=pendingRequest();notice("Loading public example…","progress");
+    try{
+      const [a,b]=await Promise.all(["correct.json","compensated.json"].map(async name=>{const response=await fetch("examples/"+name,{signal:pending.signal});if(!response.ok)throw Error();return response.blob()}));
+      const base=await browserAdapter.validate(a,pending.signal);const candidate=await browserAdapter.validate(b,pending.signal);
+      const baseText=base.members.find(m=>m.side==="candidate").text,candidateText=candidate.members.find(m=>m.side==="candidate").text;
+      const result=await browserAdapter.compare(new Blob([baseText]),new Blob([candidateText]),pending.signal);
+      if(pending.signal.aborted)return;
+      showDecision(candidate,"Public compensated decision");baseFile=new Blob([baseText]);showReport(baseText,"Correct fixture");comparison=parseReport(result.text);renderComparison("Compensated fixture");byID("public-note").hidden=false;notice("");
+    }catch(error){if(!pending.signal.aborted)notice(importError(error))}finally{finished(pending)}
+  };
+  if(location.hash==="#public-example" && example)example.click();
+}else loadReport();

@@ -9,3 +9,12 @@
 *.test
 coverage.out
 .DS_Store
+/.phase1-evidence/
+/examples/durable-consumer/.venv/
+/examples/durable-consumer/__pycache__/
+/.phase2-evidence/
+/.phase3-evidence/
+/.faultline-final-evidence/
+/integrations/action/__pycache__/
+/distribution/__pycache__/
+/examples/sdk-consumer/consumer

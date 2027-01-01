@@ -18,17 +18,30 @@ jobs:
   website:
     name: Documentation website
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: .github/go-version
+          cache: false
       - name: Build and validate static output
         run: |
           python3 -m venv site/.venv
           site/.venv/bin/python -m pip install --disable-pip-version-check -r site/requirements.txt
           site/.venv/bin/python site/build.py
           site/.venv/bin/python site/check.py
+      - name: Actual browser validation of the stable preview
+        run: |
+          set -euo pipefail
+          site/.venv/bin/python -m pip install --disable-pip-version-check playwright==1.66.1
+          site/.venv/bin/python -m playwright install --with-deps chromium firefox webkit
+          go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/faultline-site" ./cmd/faultline
+          site/.venv/bin/python scripts/final_browser.py "$RUNNER_TEMP/faultline-site" "$RUNNER_TEMP/site-browser"
+          site/.venv/bin/python scripts/phase2_browser.py "$RUNNER_TEMP/faultline-site" "$RUNNER_TEMP/inspector-browser"
 
   native:
     name: Native checks / ${{ matrix.target }}
@@ -47,9 +60,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: .github/go-version
+          cache: false
       - name: Formatting and modules
         shell: bash
         env:
@@ -60,7 +75,7 @@ jobs:
           test "$(go env GOVERSION)" = "go$(cat .github/go-version)"
           test "$(go env GOOS)-$(go env GOARCH)" = "${NATIVE_TARGET/macos/darwin}"
           go mod tidy -diff
-          unformatted=$(gofmt -l cmd internal)
+          unformatted=$(gofmt -l cmd internal sdk examples/sdk-consumer)
           if [[ -n "$unformatted" ]]; then printf '%s\n' "$unformatted"; exit 1; fi
           empty_tree=$(git hash-object -t tree --stdin </dev/null)
           git diff --check "$empty_tree" HEAD
@@ -92,6 +107,29 @@ jobs:
           go build -trimpath -buildvcs=false -o "$SMOKE_BINARY" ./cmd/faultline
           python scripts/smoke.py --binary "$SMOKE_BINARY"
 
+  integrations:
+    name: Local integration contracts (Linux AMD64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: .github/go-version
+          cache: false
+      - name: Local SDK and MCP from pinned source
+        run: |
+          go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/faultline" ./cmd/faultline
+          python3 scripts/final_mcp_sdk.py "$RUNNER_TEMP/faultline" "$RUNNER_TEMP/sdk-mcp"
+      - name: Check Action export metadata and exact synchronization
+        run: |
+          python3 distribution/export_action.py "$RUNNER_TEMP/faultline-action"
+          python3 distribution/export_action.py "$RUNNER_TEMP/faultline-action" --check
+          ruby -r yaml -e 'abort unless YAML.load_file(ARGV[0])["runs"]["using"]=="composite"' "$RUNNER_TEMP/faultline-action/action.yml"
+
   vulnerabilities:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -99,9 +137,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: .github/go-version
+          cache: false
       - name: Scan source and platform-specific calls
         shell: bash
         run: |

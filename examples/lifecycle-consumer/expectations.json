@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "cases": [
+    {"name":"correct","mode":"correct","history":true,"required":true,"status":"PASS","exit":0,"classification":"valid_control"},
+    {"name":"double-drop","mode":"double-drop","history":true,"required":true,"status":"FAIL","exit":3,"classification":"deterministic_fault","mismatches":["missing-effects","unexpected-effects"]},
+    {"name":"extra-job","mode":"duplicate-job","history":true,"required":true,"status":"FAIL","exit":3,"classification":"deterministic_fault","mismatches":["job-errors"]},
+    {"name":"unexpected-key","mode":"unexpected-key","history":true,"required":true,"status":"FAIL","exit":3,"classification":"deterministic_fault","mismatches":["missing-effects","unexpected-effects"]},
+    {"name":"stale-update","mode":"stale-update","history":true,"required":true,"status":"FAIL","exit":3,"classification":"deterministic_fault","mismatches":["order-errors","settlement-errors"]},
+    {"name":"transient-history","mode":"transient","history":true,"required":true,"status":"FAIL","exit":3,"classification":"deterministic_fault","mismatches":["history-violations"]},
+    {"name":"transient-sampling","mode":"transient","history":false,"required":false,"status":"PASS","exit":0,"classification":"sampling_unobserved","history_outcome":"unobserved"},
+    {"name":"history-required-absent","mode":"transient","history":false,"required":true,"status":"INCONCLUSIVE","exit":4,"classification":"incomplete_observation"},
+    {"name":"history-gap","mode":"history-gap","history":true,"required":true,"status":"INCONCLUSIVE","exit":4,"classification":"incomplete_observation"},
+    {"name":"history-conflict","mode":"history-conflict","history":true,"required":true,"status":"INCONCLUSIVE","exit":4,"classification":"incomplete_observation"},
+    {"name":"missing-observer","mode":"missing-observer","history":true,"required":true,"status":"ERROR","exit":1,"classification":"infrastructure_error"}
+  ]
+}

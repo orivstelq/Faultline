@@ -18,6 +18,7 @@
       <button id="compare" hidden>Compare report</button>
       <input type="file" id="second" accept=".json,application/json" hidden>
       <button type="button" id="copy" hidden>Copy JSON</button>
+      <button type="button" id="cancel" hidden>Cancel</button><button type="button" id="reset" hidden>Reset</button>
     </div>
     <input type="file" id="file" accept=".json,application/json" hidden>
   </header>
@@ -27,6 +28,12 @@
     <div id="drop-target" class="drop-target" hidden aria-hidden="true">Drop JSON report</div>
     <p id="empty" class="empty">Open or drop a local Faultline report to inspect client observations.</p>
 
+    <section id="policy-result" class="summary" aria-label="Policy decision" hidden>
+      <div class="controls"><h2>Gate decision</h2><strong id="policy-status"></strong><span id="policy-comparison"></span></div>
+      <p id="policy-reasons" class="detail-line"></p>
+      <div id="policy-members" class="controls"></div>
+      <details id="policy-export"><summary>Decision JSON export preview</summary><pre id="policy-json" class="mono" tabindex="0"></pre></details>
+    </section>
     <div id="report" hidden>
       <section class="summary" aria-label="Execution summary">
         <div class="context"><h2 id="identity"></h2><span id="versions" class="mono"></span></div>

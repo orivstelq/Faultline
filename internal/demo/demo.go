@@ -19,6 +19,8 @@ type Mode string
 
 const (
 	Inventory   Mode = "inventory"
+	Balanced    Mode = "balanced"
+	Compensated Mode = "compensated"
 	Oversell    Mode = "oversell"
 	Fulfillment Mode = "fulfillment"
 	Stalled     Mode = "stalled"
@@ -31,12 +33,14 @@ const (
 const maxEventIDs = 10_000
 
 type backend struct {
-	mu      sync.Mutex
-	mode    Mode
-	seen    map[string]struct{}
-	state   state
-	gate    pairGate
-	readyAt time.Time
+	mu         sync.Mutex
+	mode       Mode
+	seen       map[string]struct{}
+	state      state
+	gate       pairGate
+	readyAt    time.Time
+	effects    [6]uint64
+	unexpected uint64
 }
 
 type state struct {
@@ -95,6 +99,9 @@ func (b *backend) record(id string) int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
+	if b.mode == Balanced || b.mode == Compensated {
+		return b.recordEffects(id)
+	}
 	if b.mode == Fulfillment && b.readyAt.IsZero() {
 		b.readyAt = time.Now().Add(75 * time.Millisecond)
 	}
@@ -105,6 +112,23 @@ func (b *backend) record(id string) int {
 	}
 	_, duplicate := b.seen[id]
 	return b.recordChecked(id, duplicate)
+}
+
+// recordEffects models a compensated duplicate and drop against six public aliases.
+// The caller holds the backend lock.
+func (b *backend) recordEffects(id string) int {
+	b.state.EventsReceived++
+	if len(id) != 5 || !strings.HasPrefix(id, "bin-") || id[4] < 'A' || id[4] > 'F' {
+		b.unexpected++
+		return http.StatusBadRequest
+	}
+	i := int(id[4] - 'A')
+	if b.mode == Compensated && i == 1 || b.effects[i] > 0 && !(b.mode == Compensated && i == 0) {
+		return http.StatusOK
+	}
+	b.effects[i]++
+	b.state.Orders++
+	return http.StatusCreated
 }
 
 func (b *backend) recordChecked(id string, duplicate bool) int {
@@ -126,11 +150,14 @@ func (b *backend) recordChecked(id string, duplicate bool) int {
 func (b *backend) inspect(w http.ResponseWriter, _ *http.Request) {
 	b.mu.Lock()
 	snapshot := b.state
+	effects, unexpected := b.effects, b.unexpected
 	ready := !b.readyAt.IsZero() && !time.Now().Before(b.readyAt)
 	b.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	encoder := json.NewEncoder(w)
 	switch b.mode {
+	case Balanced, Compensated:
+		encoder.Encode(map[string]any{"remaining": 8 - int64(snapshot.Orders), "reservations": snapshot.Orders, "received": snapshot.EventsReceived, "effects": effects, "unexpected": unexpected})
 	case Inventory, Oversell:
 		// Eight units on hand. Each accepted reservation consumes one.
 		encoder.Encode(map[string]any{"remaining": 8 - int64(snapshot.Orders), "reservations": snapshot.Orders, "received": snapshot.EventsReceived})

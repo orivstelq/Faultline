@@ -15,6 +15,12 @@ import (
 
 func scenarioHelp(command string) string {
 	switch command {
+	case "reduce":
+		return reduceHelp
+	case "gate-report":
+		return gateReportHelp
+	case "gate":
+		return gateHelp
 	case "diff":
 		return diffHelp
 	case "summarize":

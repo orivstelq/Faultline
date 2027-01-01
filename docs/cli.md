@@ -1,6 +1,6 @@
 # Faultline CLI
 
-`faultline help <command>` or `faultline <command> --help` shows command-specific usage for `run`, `plan`, `replay`, `demo`, `ui`, `diff` and `summarize`. The top-level help and version commands also accept `--help` and `--version`.
+`faultline help <command>` or `faultline <command> --help` shows command-specific usage for `run`, `plan`, `replay`, `demo`, `ui`, `diff`, `summarize` and `gate`. The top-level help and version commands also accept `--help` and `--version`.
 
 | Flag | Behavior |
 | --- | --- |
@@ -38,3 +38,23 @@ Use explicit regular files, each at most 2 MiB. No command here contacts the sce
 Summary returns 3 for any failed verification, otherwise 1 for incomplete or incompatible evidence or a mix of PASS and NOT_EVALUATED. All PASS or all unevaluated with no incomplete runs returns 0. Counts can overlap. Inspect the verdict when checks are mandatory. Inputs with an unsupported schema or planner appear by one-based index in incompatible. Malformed files stop the command. JSON reports remain authoritative.
 
 JUnit emits one testcase per input. FAIL becomes failure, INCONCLUSIVE or incompatible evidence becomes error, and NOT_EVALUATED becomes skipped unless execution was incomplete, which becomes error. PASS has no error element. A mixed pass/skip suite can therefore exit 1 even if the XML consumer accepts skips. Markdown uses a fixed table, enumerated states and validated IDs inside code spans. Neither export copies filenames or arbitrary build strings. Preserve the command status in CI when collecting summaries.
+
+## Required gates
+
+`faultline gate POLICY.json` executes reviewed private scenarios and returns a structured decision. All non-pass decisions have nonzero exit codes, including 4 for inconclusive required evidence. See the [policy and migration guide](gate.md).
+
+## Policy exports and owned-fixture reduction
+
+```sh
+faultline gate-report artifacts/decision.json --format markdown
+faultline gate-report artifacts/decision.json --format junit
+faultline reduce --fixture compensated
+faultline reduce --fixture barrier
+faultline reduce --fixture scheduler
+```
+
+`gate-report` validates the decision and each embedded report, then returns the decision's existing status. Use `--base` and `--candidate` with the reviewed commit hashes to label exported summaries. Keep the policy and inputs private. An imported decision is historical evidence and cannot satisfy a fresh required gate.
+
+`reduce` is an isolated synthetic reproduction tool. It only accepts the bundled fixtures and uses fresh ephemeral loopback services per trial. Exit 0 means a matching failure was reproduced, 4 means unreproduced, 130 means canceled, 2 means invalid options. This status describes reduction success, not a passing business policy. See the [reduction and team workflow guide](team-ci.md).
+
+`faultline reduce --replay RESULT.json` repeats an owned, validated public reduced membership on fresh local services with the recorded seed and predicate. It refuses unsupported versions, non-public membership and invalid barrier dependencies.

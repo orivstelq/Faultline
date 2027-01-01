@@ -1,0 +1,40 @@
+version: 1
+public_scenario: durable-effects
+target: http://127.0.0.1:8086
+request:
+  method: POST
+  path: /order-events
+  expected_statuses: [200, 201]
+  headers: {Content-Type: application/json}
+  event_bodies:
+    - '{"event_id":"bin-A"}'
+    - '{"event_id":"bin-B"}'
+    - '{"event_id":"bin-C"}'
+    - '{"event_id":"bin-D"}'
+    - '{"event_id":"bin-E"}'
+    - '{"event_id":"bin-F"}'
+    - '{"event_id":"bin-A"}'
+    - '{"event_id":"bin-B"}'
+    - '{"event_id":"bin-C"}'
+    - '{"event_id":"bin-D"}'
+    - '{"event_id":"bin-E"}'
+    - '{"event_id":"bin-F"}'
+execution:
+  request_count: 12
+  concurrency: 3
+  schedule: {order: shuffle, seed: 42, max_jitter: 3ms}
+  limits: {request_timeout: 2s, overall_timeout: 5s, max_response_bytes: 4096}
+verification: {path: /state}
+state_assertions:
+  - {public_id: deliveries-recorded, path: /received, equals: 12}
+  - {public_id: one-per-event, path: /reservations, equals: 6}
+  - {public_id: nonnegative-stock, path: /remaining, gte: 0}
+  - {public_id: stock-ceiling, path: /remaining, lte: 8}
+  - {public_id: expected-balance, path: /remaining, equals: 2}
+  - {public_id: effect-A, path: /effects/0, equals: 1}
+  - {public_id: effect-B, path: /effects/1, equals: 1}
+  - {public_id: effect-C, path: /effects/2, equals: 1}
+  - {public_id: effect-D, path: /effects/3, equals: 1}
+  - {public_id: effect-E, path: /effects/4, equals: 1}
+  - {public_id: effect-F, path: /effects/5, equals: 1}
+  - {public_id: no-unexpected-effects, path: /unexpected, equals: 0}

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0 (2027-01-01)
+
+[Release notes](docs/0.3.0.md)
+
+- Required reviewed business gates and bounded reduction of synthetic owned failures.
+- Standalone PostgreSQL and SQLite examples with independent effect and committed-history verification.
+- Offline browser inspection, verified distribution, typed Go SDK, and experimental local MCP adapter.
+
+## 0.3.0-rc.2 (unpublished candidate)
+
+[Candidate release notes](docs/0.3.0-rc.2.md)
+
+- Add verified local installation, a runner-host gate Action, and candidate formula and OCI layout generation.
+- Add a Go SDK and an experimental local stdio MCP adapter.
+- Extend the static first-use experience and distribution verification.
+
+## 0.3.0-rc.1 (unpublished candidate)
+
+[Candidate release notes](docs/0.3.0-rc.1.md)
+
+- Add reviewed live gates, validated decision exports, and owned-fixture reduction.
+- Add independent Python/PostgreSQL and Node.js/SQLite consumer templates with optional bounded committed-effect history.
+- Add a read-only static WebAssembly inspector and synthetic public comparison.
+- Prepare local qualification and reproducible candidate packages. Native platform qualification and publication remain separate gates.
+
 ## 0.2.0 (2026-12-30)
 
 [Release notes](docs/0.2.0.md)

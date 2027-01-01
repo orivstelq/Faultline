@@ -27,8 +27,11 @@ def check(binary, *args, expected=0):
 def smoke(binary, version, examples=ROOT / "examples"):
     if check(binary, "version").strip() != f"faultline {version}":
         raise SystemExit("unexpected application version")
-    if "faultline ui" not in check(binary, "help"):
+    help_text=check(binary,"help")
+    if "faultline ui" not in help_text:
         raise SystemExit("UI command missing from help")
+    if version.startswith("0.3.") and any(command not in help_text for command in ("faultline gate ","faultline gate-report ","faultline reduce ")):
+        raise SystemExit("candidate public command missing from help")
     scenario = examples / "seeded-delays.yaml"
     plan = json.loads(check(binary, "plan", scenario))
     if (plan["execution_outcome"] != "planned" or

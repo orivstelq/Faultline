@@ -1,0 +1,72 @@
+name: Publish qualified container
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Qualified release tag commit
+        required: true
+        type: string
+      manifest_sha256:
+        description: Independently verified public release manifest digest
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: faultline-container-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository_id == '1478885941' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    permissions:
+      contents: read
+      packages: write
+      attestations: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/tags/v0.3.0
+          persist-credentials: false
+      - name: Verify release archives and construct image contexts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+          EXPECTED_MANIFEST: ${{ inputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$(gh release view v0.3.0 --json isDraft --jq .isDraft)" = false
+          mkdir "$RUNNER_TEMP/faultline-assets"
+          mirror="$RUNNER_TEMP/faultline-assets"
+          gh release download v0.3.0 --dir "$mirror"
+          test "$(sha256sum "$mirror/RELEASE-MANIFEST.json" | cut -d' ' -f1)" = "$EXPECTED_MANIFEST"
+          (cd "$mirror" && sha256sum -c SHA256SUMS)
+          for asset in "$mirror"/*; do
+            gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/public-release.yml" --source-ref refs/heads/main --source-digest "$EXPECTED_COMMIT" --deny-self-hosted-runners
+          done
+          python3 distribution/container.py "$mirror/RELEASE-MANIFEST.json" "$mirror" "$RUNNER_TEMP/faultline-oci"
+      - name: Publish verified native scratch images and multi-platform index
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image=ghcr.io/orivstelq/faultline
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          refs=()
+          for arch in amd64 arm64; do
+            tag="$image:0.3.0-$arch"
+            docker build --platform "linux/$arch" --network=none --label "org.opencontainers.image.source=https://github.com/orivstelq/Faultline" --label "org.opencontainers.image.version=0.3.0" -t "$tag" "$RUNNER_TEMP/faultline-oci/first/context-$arch"
+            test "$(docker image inspect "$tag" --format '{{.Config.User}}')" = '65532:65532'
+            test "$(docker image inspect "$tag" --format '{{.Architecture}}')" = "$arch"
+            docker push "$tag"
+            ref=$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')
+            [[ "$ref" =~ ^ghcr.io/orivstelq/faultline@sha256:[0-9a-f]{64}$ ]]
+            refs+=("$ref")
+          done
+          docker buildx imagetools create --tag "$image:0.3.0" "${refs[@]}"
+          docker buildx imagetools inspect "$image:0.3.0"
+          docker buildx imagetools inspect "$image:0.3.0" --raw | jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]'

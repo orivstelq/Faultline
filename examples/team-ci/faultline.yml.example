@@ -1,0 +1,64 @@
+# Copy to .github/workflows/faultline.yml only after authorizing hosted execution.
+name: Faultline required contract
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  faultline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        # Pin the approved PostgreSQL image digest before enabling this workflow.
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: fixture_owner
+          POSTGRES_PASSWORD: fixture-only
+        ports:
+          - '127.0.0.1:5432:5432'
+        options: >-
+          --health-cmd "pg_isready -U fixture_owner"
+          --health-interval 2s --health-timeout 2s --health-retries 15
+    env:
+      FAULTLINE_SERVICE_PORT: '5432'
+      FAULTLINE_SERVICE_PASSWORD: fixture-only
+      FAULTLINE_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      FAULTLINE_CANDIDATE_COMMIT: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Require explicit enablement
+        env:
+          ENABLED: ${{ vars.FAULTLINE_ENABLED }}
+        run: test "$ENABLED" = true
+      - name: Install pinned uv
+        run: |
+          python3 -m venv "$RUNNER_TEMP/faultline-uv"
+          "$RUNNER_TEMP/faultline-uv/bin/pip" install --disable-pip-version-check uv==0.13.14
+          echo "$RUNNER_TEMP/faultline-uv/bin" >> "$GITHUB_PATH"
+      - name: Install approved pinned CLI and execute gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Use the approved runner image's Python 3.12.
+          export UV_PYTHON_DOWNLOADS=never
+          # pin.json comes from a protected reviewed source and pins the public archive.
+          read -r version asset < <(python3 -c 'import json; p=json.load(open("pin.json")); print(p["version"],p["asset"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
+          [[ "$asset" == "faultline_${version}_linux_amd64.tar.gz" ]]
+          temp=$(mktemp -d)
+          curl --fail --silent --show-error --location --proto '=https' --max-time 60 --output "$temp/$asset" "https://github.com/orivstelq/faultline/releases/download/v$version/$asset"
+          FAULTLINE_ARCHIVE="$temp/$asset" ./run.sh --mapped-service --candidate-mode compensated
+      - name: Publish summary
+        if: always()
+        run: |
+          if test -f artifacts/summary.md; then cat artifacts/summary.md >> "$GITHUB_STEP_SUMMARY"; else echo 'Required gate did not produce evidence.' >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: faultline-evidence
+          path: artifacts/
+          retention-days: 3
+          if-no-files-found: warn

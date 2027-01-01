@@ -1,0 +1,226 @@
+name: Public distribution verification
+on:
+  workflow_dispatch:
+    inputs:
+      manifest_sha256:
+        description: Verified public v0.3.0 manifest SHA-256
+        required: true
+        type: string
+      native:
+        description: Verify public native install, downgrade, restore, SDK, MCP
+        default: true
+        type: boolean
+      action_sha:
+        description: Optional immutable dedicated Action commit to consume
+        default: ''
+        type: string
+      image_digest:
+        description: Optional verified GHCR multi-platform digest
+        default: ''
+        type: string
+      brew:
+        description: Verify the actual public Homebrew tap
+        default: false
+        type: boolean
+      website:
+        description: Verify the production website
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+env:
+  GOTOOLCHAIN: local
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+  HOMEBREW_NO_ANALYTICS: '1'
+
+jobs:
+  native:
+    if: inputs.native
+    name: Public native / ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: linux/amd64, runner: ubuntu-24.04}
+          - {target: linux/arm64, runner: ubuntu-24.04-arm}
+          - {target: darwin/amd64, runner: macos-15-intel}
+          - {target: darwin/arm64, runner: macos-26}
+          - {target: windows/amd64, runner: windows-2025}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/tags/v0.3.0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: .github/go-version
+          cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify independently retrieved stable artifacts
+        shell: bash
+        env:
+          MANIFEST_SHA: ${{ inputs.manifest_sha256 }}
+        run: python scripts/public_verify.py "$MANIFEST_SHA" "$RUNNER_TEMP/public-faultline"
+
+  action:
+    if: inputs.action_sha != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/tags/v0.3.0
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: orivstelq/faultline-action
+          ref: ${{ inputs.action_sha }}
+          path: external-action
+          persist-credentials: false
+      - name: Prepare native CLI and fresh owned consumer from public archive
+        id: pin
+        env:
+          MANIFEST_SHA: ${{ inputs.manifest_sha256 }}
+          ACTION_SHA: ${{ inputs.action_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git -C external-action rev-parse HEAD)" = "$ACTION_SHA"
+          python3 - "$MANIFEST_SHA" "$RUNNER_TEMP" <<'PY'
+          import sys,os
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from public_verify import download_manifest, install
+          work=Path(sys.argv[2]).resolve()/'public-action'
+          asset=download_manifest(work,sys.argv[1])['linux/amd64']
+          install(asset,work/'install',download=True)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:print('sha256='+asset.sha256,file=output)
+          PY
+          python3 integrations/action/prepare_demo.py "$RUNNER_TEMP/public-action/install/bin/faultline" "$RUNNER_TEMP/public-demo" balanced
+      - name: Invoke the separately published composite Action
+        uses: ./external-action
+        id: passed
+        with:
+          version: 0.3.0
+          platform: linux/amd64
+          sha256: ${{ steps.pin.outputs.sha256 }}
+          policy: ${{ runner.temp }}/public-demo/policy.json
+          artifact-dir: public-pass
+      - name: Verify passing gate and start failing service
+        env:
+          STATUS: ${{ steps.passed.outputs.status }}
+          EXIT_CODE: ${{ steps.passed.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          test "$STATUS" = PASS && test "$EXIT_CODE" = 0
+          python3 integrations/action/prepare_demo.py --stop "$RUNNER_TEMP/public-demo"
+          python3 integrations/action/prepare_demo.py "$RUNNER_TEMP/public-action/install/bin/faultline" "$RUNNER_TEMP/public-broken" compensated
+      - name: Verify required failure propagation (intentional negative test)
+        id: failed
+        uses: ./external-action
+        continue-on-error: true
+        with:
+          version: 0.3.0
+          platform: linux/amd64
+          sha256: ${{ steps.pin.outputs.sha256 }}
+          policy: ${{ runner.temp }}/public-broken/policy.json
+          artifact-dir: public-fail
+      - name: Assert the negative test actually failed
+        env:
+          OUTCOME: ${{ steps.failed.outcome }}
+          STATUS: ${{ steps.failed.outputs.status }}
+          EXIT_CODE: ${{ steps.failed.outputs.exit-code }}
+          WRAPPER_EXIT: ${{ steps.failed.outputs.wrapper-exit-code }}
+        run: |
+          set -euo pipefail
+          test "$OUTCOME" = failure
+          test "$STATUS" = FAIL
+          test "$EXIT_CODE" = 3
+          test "$WRAPPER_EXIT" = 3
+      - name: Stop own demo processes
+        if: always()
+        run: |
+          python3 integrations/action/prepare_demo.py --stop "$RUNNER_TEMP/public-demo"
+          python3 integrations/action/prepare_demo.py --stop "$RUNNER_TEMP/public-broken"
+
+  docker:
+    if: inputs.image_digest != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/tags/v0.3.0
+          persist-credentials: false
+      - name: Anonymous pull and execute exact qualified image
+        env:
+          IMAGE_DIGEST: ${{ inputs.image_digest }}
+          FAULTLINE_DOCKER_APPROVED: '1'
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          image="ghcr.io/orivstelq/faultline@$IMAGE_DIGEST"
+          docker pull "$image"
+          test "$(docker image inspect "$image" --format '{{.Config.User}}')" = '65532:65532'
+          distribution/container_smoke.sh "$image" examples
+          echo "FAULTLINE_PUBLIC_DOCKER_PASS $(uname -m) $IMAGE_DIGEST"
+
+  brew:
+    if: inputs.brew
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Install from the real public tap and rerun its functional test
+        run: |
+          set -euo pipefail
+          brew tap orivstelq/faultline
+          brew install --build-from-source orivstelq/faultline/faultline
+          brew test orivstelq/faultline/faultline
+          brew reinstall --build-from-source orivstelq/faultline/faultline
+          brew test orivstelq/faultline/faultline
+          test "$("$(brew --prefix orivstelq/faultline/faultline)/bin/faultline" version)" = 'faultline 0.3.0'
+          echo "FAULTLINE_PUBLIC_HOMEBREW_PASS $(uname -m)"
+
+  website:
+    if: inputs.website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/tags/v0.3.0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify official site in Chromium, Firefox, WebKit
+        env:
+          MANIFEST_SHA: ${{ inputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/site-venv"
+          source "$RUNNER_TEMP/site-venv/bin/activate"
+          python -m pip install --disable-pip-version-check playwright==1.66.1
+          python -m playwright install --with-deps chromium firefox webkit
+          python - "$MANIFEST_SHA" "$RUNNER_TEMP" <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from public_verify import download_manifest, install
+          work=Path(sys.argv[2]).resolve()/'public-site'
+          asset=download_manifest(work,sys.argv[1])['linux/amd64']
+          install(asset,work/'install',download=True)
+          PY
+          python scripts/final_browser.py "$RUNNER_TEMP/public-site/install/bin/faultline" "$RUNNER_TEMP/live-website" --url https://faultline.sidbajoji.dev/

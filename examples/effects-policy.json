@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "comparison": "none",
+  "runs": [
+    {
+      "id": "durable-effects",
+      "revision": "effects-v1",
+      "candidate": {
+        "path": "effects.yaml",
+        "sha256": "b1d49a229cf848626c20cae40587a2fae888667989a09d45322a19050d292c32"
+      },
+      "request_count": 12,
+      "assertions": [
+        {
+          "id": "deliveries-recorded",
+          "role": "invariant",
+          "operator": "equals"
+        },
+        {
+          "id": "one-per-event",
+          "role": "invariant",
+          "operator": "equals"
+        },
+        {
+          "id": "nonnegative-stock",
+          "role": "invariant",
+          "operator": "gte"
+        },
+        {
+          "id": "stock-ceiling",
+          "role": "invariant",
+          "operator": "lte"
+        },
+        {
+          "id": "expected-balance",
+          "role": "invariant",
+          "operator": "equals"
+        },
+        {
+          "id": "effect-A",
+          "role": "invariant",
+          "operator": "equals"
+        },
+        {
+          "id": "effect-B",
+          "role": "invariant",
+          "operator": "equals"
+        },
+        {
+          "id": "effect-C",
+          "role": "invariant",
+          "operator": "equals"
+        },
+        {
+          "id": "effect-D",
+          "role": "invariant",
+          "operator": "equals"
+        },
+        {
+          "id": "effect-E",
+          "role": "invariant",
+          "operator": "equals"
+        },
+        {
+          "id": "effect-F",
+          "role": "invariant",
+          "operator": "equals"
+        },
+        {
+          "id": "no-unexpected-effects",
+          "role": "invariant",
+          "operator": "equals"
+        }
+      ]
+    }
+  ]
+}
