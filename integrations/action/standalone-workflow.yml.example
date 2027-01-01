@@ -1,0 +1,44 @@
+# Copy the local export to .github/actions/faultline and the synthetic helper
+# and its two examples to integrations/action and examples. Review and pin the
+# native archive before enabling this manual workflow. No public ref implied.
+name: Standalone Faultline consumer
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify reviewed archive and start job-owned loopback demo
+        env:
+          ENABLED: ${{ vars.FAULTLINE_ENABLED }}
+          VERSION: ${{ vars.FAULTLINE_VERSION }}
+          SHA: ${{ vars.FAULTLINE_ARCHIVE_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$ENABLED" = true
+          python3 .github/actions/faultline/install.py --version "$VERSION" --platform linux/amd64 --sha256 "$SHA" --archive "approved/faultline_${VERSION}_linux_amd64.tar.gz" --prefix "$RUNNER_TEMP/faultline"
+          python3 integrations/action/prepare_demo.py "$RUNNER_TEMP/faultline/bin/faultline" "$RUNNER_TEMP/reviewed" compensated
+      - uses: ./.github/actions/faultline
+        with:
+          version: ${{ vars.FAULTLINE_VERSION }}
+          platform: linux/amd64
+          sha256: ${{ vars.FAULTLINE_ARCHIVE_SHA256 }}
+          archive: ${{ github.workspace }}/approved/faultline_${{ vars.FAULTLINE_VERSION }}_linux_amd64.tar.gz
+          policy: ${{ runner.temp }}/reviewed/policy.json
+          artifact-dir: faultline-artifacts
+      - if: always()
+        run: python3 integrations/action/prepare_demo.py --stop "$RUNNER_TEMP/reviewed"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: faultline-evidence
+          path: faultline-artifacts/
+          retention-days: 3
+          if-no-files-found: warn

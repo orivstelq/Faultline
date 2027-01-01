@@ -6,6 +6,17 @@
 
 Faultline schedules bounded HTTP deliveries to a literal loopback service and checks its business state. A successful HTTP response can still leave inventory below zero. A saved report lets you inspect the evidence and compare two runs offline.
 
+## Candidate quickstart
+
+From the reviewed unpublished 0.3.0-rc.2 source, build locally and start a fresh demo in one terminal:
+
+```sh
+go build -o ./faultline ./cmd/faultline
+./faultline demo --mode balanced --port 8086
+```
+
+In a second terminal, run `./faultline gate examples/effects-policy.json`. Stop the first demo and repeat with `--mode compensated`. Both complete twelve HTTP requests, six reservations and two remaining units. The compensated case duplicates A and loses B; its required gate exits 3. See [distribution](docs/distribution.md) for local candidate installers and integrations and [use cases](docs/use-cases.md) for standalone consumers.
+
 ## Verify inventory with Faultline 0.2.0
 
 Build with Go 1.25 or later. These Unix commands use two terminals.

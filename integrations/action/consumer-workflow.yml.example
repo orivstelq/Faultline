@@ -1,0 +1,55 @@
+# Copy only after the reviewed candidate, cost and hosted execution are approved.
+name: Required Faultline example
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, no persisted credentials
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: .github/go-version
+      - name: Require explicit enablement
+        env:
+          ENABLED: ${{ vars.FAULTLINE_ENABLED }}
+        run: test "$ENABLED" = true
+      - name: Build explicitly reviewed local candidate
+        id: pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/approved" "$RUNNER_TEMP/reviewed"
+          go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/approved/faultline" ./cmd/faultline
+          echo "sha256=$(sha256sum "$RUNNER_TEMP/approved/faultline" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "version=$(cat internal/buildinfo/VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Start owned loopback consumer and prepare synthetic policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 integrations/action/prepare_demo.py "$RUNNER_TEMP/approved/faultline" "$RUNNER_TEMP/reviewed" compensated
+      - uses: ./integrations/action
+        id: faultline
+        with:
+          version: ${{ steps.pin.outputs.version }}
+          platform: linux/amd64
+          sha256: ${{ steps.pin.outputs.sha256 }}
+          local-binary: ${{ runner.temp }}/approved/faultline
+          policy: ${{ runner.temp }}/reviewed/policy.json
+          artifact-dir: faultline-artifacts
+      - name: Stop only the owned demo
+        if: always()
+        shell: bash
+        run: python3 integrations/action/prepare_demo.py --stop "$RUNNER_TEMP/reviewed"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: faultline-evidence
+          path: faultline-artifacts/
+          retention-days: 3
+          if-no-files-found: warn

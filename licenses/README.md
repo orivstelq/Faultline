@@ -1,0 +1,5 @@
+# Third-party notices
+
+The Faultline executable and browser validator include the Go standard library/runtime and the pinned direct dependency `go.yaml.in/yaml/v3` v3.0.6. Go is distributed under its BSD-style license and patent grant. The YAML package contains MIT-licensed libyaml-derived files and Apache-2.0-licensed code, with its original notice. The license texts in this directory are copied from the locally installed Go distribution and the pinned module verified by `go mod verify`.
+
+The candidate packages include the root Apache-2.0 license and these notices. The static workbench distributes its actual compiler's Go runtime shim license alongside the compiled browser validator and includes the YAML license and notice. The Python and Node consumer sources do not bundle third-party wheels, PostgreSQL, SQLite, Node or Python binaries. Their runtimes and separately installed Python dependencies retain their respective distribution licenses. See the fixture READMEs and lockfiles for versions and licensing metadata.

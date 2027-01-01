@@ -84,3 +84,13 @@ Different plans, conflicting public scenarios, plan versus execution, or incompa
 ### Reinspect the supplied evidence
 
 The [inventory](fixtures/inventory.json), [oversell](fixtures/oversell.json), [fulfillment](fixtures/fulfillment.json) and [stalled](fixtures/stalled.json) files are genuine compact results from the RC qualification. They correspond to the historical engineering screenshots. From a checkout, use `./faultline diff docs/fixtures/inventory.json docs/fixtures/oversell.json` or start `./faultline ui --report docs/fixtures/fulfillment.json` and compare with `stalled.json`. No running demo is required.
+
+## Policy decisions
+
+The [required gate](gate.md) creates a new decision document containing fresh redacted report v2 observations. Existing reports remain investigation artifacts and can be read by diff and summarize. The private reviewed scenario definitions supply the gate contract.
+
+## Browser investigation
+
+The static browser workbench uses the same Go report validator, decision importer and comparison core compiled to WebAssembly. It can open local report v1/v2 and gate decision v1 files, select embedded reports, compare two validated reports, inspect exact JSON, cancel and reset. Validation and comparison occur in a worker in browser memory. The site fetches its own validator assets and explicitly selected public synthetic examples. Local files are never uploaded or persisted by the workbench. No scenario can run through the browser interface.
+
+The static workbench accepts reports up to 2 MiB and gate decisions up to 32 MiB. Unsupported versions and malformed documents are rejected. The public paired example has two equal 12-delivery successful HTTP totals and two different effect outcomes. Its known synthetic implementation duplicates A and drops B. The reports themselves contain outcomes, not actual business values. Timeline offsets remain client observations.

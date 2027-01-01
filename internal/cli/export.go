@@ -15,16 +15,18 @@ type testCase struct {
 	Output  string `xml:"system-out"`
 }
 
+type testSuite struct {
+	XMLName  xml.Name   `xml:"testsuite"`
+	Name     string     `xml:"name,attr"`
+	Tests    int        `xml:"tests,attr"`
+	Failures int        `xml:"failures,attr"`
+	Errors   int        `xml:"errors,attr"`
+	Skipped  int        `xml:"skipped,attr"`
+	Cases    []testCase `xml:"testcase"`
+}
+
 func export(s report.Summary, format string) ([]byte, error) {
-	suite := struct {
-		XMLName  xml.Name   `xml:"testsuite"`
-		Name     string     `xml:"name,attr"`
-		Tests    int        `xml:"tests,attr"`
-		Failures int        `xml:"failures,attr"`
-		Errors   int        `xml:"errors,attr"`
-		Skipped  int        `xml:"skipped,attr"`
-		Cases    []testCase `xml:"testcase"`
-	}{Name: "Faultline", Tests: len(s.Reports) + len(s.Incompatible)}
+	suite := testSuite{Name: "Faultline", Tests: len(s.Reports) + len(s.Incompatible)}
 	var md strings.Builder
 	fmt.Fprintf(&md, "## Faultline · %s\n\n| Input | Scenario | Execution | Verification | Evidence |\n|---|---|---|---|---|\n", s.Verdict)
 	// Only closed enums and validated ASCII identifiers inside code spans.

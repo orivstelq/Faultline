@@ -57,3 +57,14 @@ On Windows, start the demo with `.\faultline.exe demo --mode fixed --port 8082` 
 Start `./faultline demo --mode inventory --port 8084`. Use the private report directory above. Run `./faultline run examples/inventory.yaml --report "$report_dir/base.json"` in another terminal. Stop the demo and start a fresh instance with `--mode oversell` on the same port. Repeat the run with a new filename `candidate.json`. Expect exit 3 despite successful HTTP responses. Compare with `./faultline diff "$report_dir/base.json" "$report_dir/candidate.json"`.
 
 For a separate exercise, start `./faultline demo --mode fulfillment --port 8085` and run `./faultline run examples/fulfillment.yaml`. A fresh `stalled` backend leaves completion unresolved, normally reaching the eight-sample limit and exiting 1. Use the Windows JSON capture method above where needed. Use fictional, isolated data throughout.
+
+## Unpublished 0.3 candidate archives
+
+Candidate archives also contain the reviewed synthetic effects policy and two independent consumer examples. After checking the candidate archive against its separately reviewed SHA-256 manifest, extract to a fresh directory. Use the supplied binary locally without replacing an installed release. A macOS candidate archive is unsigned/unnotarized and is only a local qualification artifact. macOS stable source installation above remains the rollback path.
+
+```sh
+node examples/lifecycle-consumer/run.mjs --binary ./faultline --case double-drop
+node examples/lifecycle-consumer/run.mjs --binary ./faultline --case correct
+```
+
+Execute individually. The candidate should return 3 then 0. For Python/PostgreSQL use `FAULTLINE_BINARY=/absolute/path/to/faultline examples/team-ci/run.sh --candidate-mode compensated` against an isolated local cluster. Native PostgreSQL, uv and Python 3.12 are required for that fixture. No Go development checkout is needed. Use `faultline gate-report` to inspect a saved decision. Windows must use JSON stdout for report capture; the Unix PostgreSQL harness and Unix shell template require a compatible host. Native Windows archive qualification is a separate check.

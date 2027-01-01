@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import posixpath
 import re
+import os
+import subprocess
 from shutil import copyfile
 import unicodedata
 from urllib.parse import quote, unquote, urlsplit
@@ -16,6 +18,7 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 DIST = SITE / "dist"
 REPO = "https://github.com/orivstelq/faultline"
+CANONICAL = "https://faultline.sidbajoji.dev/"
 README = "README.md"
 QUICKSTART = "docs/quickstart.md"
 CLI = "docs/cli.md"
@@ -27,6 +30,15 @@ NAVIGATION = {
     "Get started": {
         "installation": "Installation",
         "quickstart": "Quickstart",
+        "use-cases": "Use cases",
+        "distribution": "Distribution channels",
+        "sdk": "Go SDK",
+        "mcp": "Experimental MCP",
+    },
+    "Use cases": {
+        "duplicate-webhooks": "Duplicate webhooks and durable effects",
+        "committed-history": "Order lifecycle and committed history",
+        "required-ci": "Required CI gates",
     },
     "Reference": {
         "scenarios": "Scenario configuration",
@@ -58,6 +70,10 @@ EXAMPLES = {
 DOWNLOADS = {
     *[f"examples/{name}" for name in EXAMPLES],
     "docs/report-example.json",
+    "docs/gate.md", "docs/team-ci.md", "examples/durable-consumer/README.md",
+    "examples/lifecycle-consumer/README.md", "examples/sdk-consumer/README.md",
+    "integrations/action/README.md",
+    "examples/effects.yaml", "examples/effects-policy.json",
     "docs/report-schema-v1.json",
     "docs/report-schema-v2.json",
     *[f"docs/fixtures/{name}.json" for name in ("inventory", "oversell", "fulfillment", "stalled")],
@@ -106,6 +122,7 @@ def target(source, fragment):
         },
         RELEASE: {"": "release"},
         "docs/standalone-quickstart.md": {"": "standalone"},
+        **{f"docs/{name}.md": {"": name} for name in ("use-cases", "distribution", "sdk", "mcp")},
         "SECURITY.md": {"": "security"},
         "CONTRIBUTING.md": {"": "contributing"},
     }
@@ -239,6 +256,14 @@ def layout(page, title, body, version, *, documentation=False, description="", r
     stylesheet = asset("site.css")
     home_current = ' aria-current="page"' if page == "index.html" else ""
     meta = f'  <meta name="description" content="{escape(description, quote=True)}">\n' if description else ""
+    canonical = CANONICAL + ("" if page == "index.html" else page)
+    social = CANONICAL + ("assets/candidate-social.png" if (ROOT / "internal/buildinfo/VERSION").read_text().strip() == "0.3.0-rc.2" else "assets/workbench/comparison.png")
+    meta += f'<link rel="canonical" href="{canonical}">\n'
+    meta += f'<meta property="og:title" content="{escape(title, quote=True)} · Faultline">\n'
+    meta += f'<meta property="og:image" content="{social}">\n'
+    meta += '<meta name="twitter:card" content="summary_large_image">\n'
+    if description:
+        meta += f'<meta property="og:description" content="{escape(description, quote=True)}">\n'
     if documentation:
         groups = nav_groups(page)
         body = f"""
@@ -422,27 +447,156 @@ faultline summarize inventory.json oversell.json --format junit</code></pre>
 """
 
 
+def candidate_experience(version):
+    source = SITE / "inspector/examples"
+
+    def decision(name):
+        data = json.loads((source / f"rc2-{name}.json").read_text())
+        report = data["runs"][0]["candidate"]
+        if report["faultline_version"] != version:
+            raise ValueError("Candidate fixture version mismatch")
+        return data, report
+
+    correct, base = decision("correct")
+    broken, candidate = decision("compensated")
+    history, history_report = decision("history")
+    sampling, sampling_report = decision("sampling")
+    reduction = json.loads((source / "rc2-reduction.json").read_text())
+    assert correct["status"] == sampling["status"] == "PASS"
+    assert broken["status"] == history["status"] == "FAIL"
+    assert all(report["counts"]["reads_completed"] == 12 for report in (base, candidate))
+    for report in (base, candidate):
+        assert all(row["outcome"] == "matched" for row in report["verification"]["assertions"][:5])
+    mismatches = [row["public_id"] for row in candidate["verification"]["assertions"] if row["outcome"] == "mismatch"]
+    assert mismatches == ["effect-A", "effect-B"]
+    assert any(row["public_id"] == "history-violations" and row["outcome"] == "mismatch" for row in history_report["verification"]["assertions"])
+    assert all(not row["public_id"].startswith("history-") for row in sampling_report["verification"]["assertions"])
+    assert reduction["reduced"]["deliveries"] == ["A", "A"] and reduction["one_minimal"]
+    return f"""
+<section class="intro candidate-intro">
+  <h1>12 successful requests. One lost reservation.</h1>
+  <p>Six events arrive twice. Both handlers report six reservations and two remaining units. Only a per-effect check catches the compensated failure.</p>
+  <div class="candidate-case" id="effect-example">
+    <fieldset class="effect-switch"><legend>Recorded synthetic Go demo</legend>
+      <input type="radio" name="effect-run" id="correct-run" checked><label for="correct-run">Correct</label>
+      <input type="radio" name="effect-run" id="broken-run"><label for="broken-run">Duplicate and drop</label>
+      <div class="case-results">
+        <dl class="case-totals"><div><dt>Successful HTTP</dt><dd>{base["counts"]["reads_completed"]}</dd></div><div><dt>Reservations</dt><dd>6</dd></div><div><dt>Units remaining</dt><dd>2</dd></div></dl>
+        <div class="correct-effects"><p class="pass"><strong>PASS · exit 0</strong></p><p>Event A applied once. Event B applied once. All effect checks match.</p></div>
+        <div class="broken-effects"><p class="fail"><strong>FAIL · exit 3</strong></p><p>Event A applied twice. Event B was lost. <code>effect-A</code> and <code>effect-B</code> mismatch.</p></div>
+      </div>
+    </fieldset>
+  </div>
+  <nav class="start-links" aria-label="Synthetic evidence">
+    <a href="inspector/index.html">Compare in the private browser inspector</a>
+    <a href="inspector/examples/correct.json" download>Correct JSON</a>
+    <a href="inspector/examples/compensated.json" download>Broken JSON</a>
+    <a href="examples/effects.yaml" download>Scenario</a>
+    <a href="examples/effects-policy.json" download>Policy</a>
+  </nav>
+  <p class="demo-note">Prerecorded synthetic reports contain check outcomes and redact observed values. The fixture contract defines the exact duplicate and missing effects. No database runs in this browser.</p>
+</section>
+<section class="demo" id="history-and-reduction">
+  <h2>Final state can hide intermediate violations</h2>
+  <p>In the recorded SQLite lifecycle example, the compensated final-state sample passes (history unobserved), while committed history fails on <code>history-violations</code>.</p>
+  <nav class="start-links" aria-label="History evidence"><a href="inspector/examples/history.json" download>History decision · FAIL</a><a href="inspector/examples/sampling.json" download>Sampling decision · PASS</a><a href="inspector/index.html">Inspect reports offline</a></nav>
+  <h2>Reduce an owned failure to two deliveries</h2>
+  <p>The barrier fixture preserves the <code>no-double-A</code> failure using two A deliveries and no jitter. This is a separate owned synthetic reproduction.</p>
+  <p><a href="inspector/examples/reduction.json" download>Download verified reduction evidence</a></p>
+  <pre class="command"><code>faultline reduce --replay reduction.json</code></pre>
+  <p><a href="docs/use-cases.html">Explore use cases and standalone consumers</a></p>
+</section>
+"""
+
+
 def write(page, html):
     destination = DIST / page
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(html, encoding="utf-8")
 
 
+def build_inspector(version, released):
+    destination = DIST / "inspector"
+    destination.mkdir(parents=True, exist_ok=True)
+    shared = ROOT / "internal/ui/assets"
+    html = (shared / "index.html").read_text(encoding="utf-8")
+    html = html.replace('href="/style.css"', 'href="style.css"').replace('src="/app.js"', 'src="app.js"')
+    policy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    html = html.replace('<script src="app.js" defer>', f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script src="browser.js" defer></script><script src="app.js" defer>')
+    html = html.replace('{{FAULTLINE_VERSION}}', escape(version + (' · candidate' if version != released else ''))).replace('{{STARTUP_FILENAME}}', '')
+    html = html.replace('Open report</button>', 'Open report or decision</button><button id="public-example">Public example</button>')
+    if version != released:
+        html = html.replace('<button id="public-example">Public example</button>', '<button id="public-example">Public example</button><button id="history-example">History example</button>')
+    html = html.replace('<div id="report" hidden>', '<p id="public-note" class="detail-line" hidden>Public fixture: both runs have twelve complete HTTP reads. The compensated handler applies A twice and drops B. The report records the two failed per-key checks; actual values are omitted.</p><div id="report" hidden>')
+    html = html.replace('Open or drop a local Faultline report to inspect client observations.', 'Open or drop a local report or gate decision. Validation runs in this browser. Reports stay in memory.')
+    html = html.replace('</main>', f'<p class="detail-line"><a href="../docs/inspector.html">Inspector guide</a> · <a href="{REPO}/releases/tag/v{released}">Released v{released}</a></p></main>')
+    (destination / "index.html").write_text(html, encoding="utf-8")
+    for name in ("app.js", "style.css"):
+        copyfile(shared / name, destination / name)
+    for name in ("browser.js", "worker.js"):
+        copyfile(SITE / "inspector" / name, destination / name)
+    for name in ("correct.json", "compensated.json"):
+        (destination / "examples").mkdir(exist_ok=True)
+        source = SITE / "inspector/examples" / (("rc2-" if version == "0.3.0-rc.2" else "candidate-" if version != released else "") + name)
+        if version != released:
+            decision = json.loads(source.read_text(encoding="utf-8"))
+            if decision["runs"][0]["candidate"]["faultline_version"] != version:
+                raise ValueError("Regenerate the candidate public bundle with the current candidate CLI")
+        copyfile(source, destination / "examples" / name)
+    if version != released:
+        history = SITE / "inspector/examples" / ("rc2-history.json" if version == "0.3.0-rc.2" else "candidate-history.json")
+        decision = json.loads(history.read_text(encoding="utf-8"))
+        if decision["runs"][0]["candidate"]["faultline_version"] != version:
+            raise ValueError("Regenerate the candidate history example")
+        copyfile(history, destination / "examples/history.json")
+        if version == "0.3.0-rc.2":
+            for name in ("sampling", "reduction"):
+                copyfile(SITE / f"inspector/examples/rc2-{name}.json", destination / f"examples/{name}.json")
+    goroot = Path(subprocess.check_output(["go", "env", "GOROOT"], text=True).strip())
+    copyfile(goroot / "lib/wasm/wasm_exec.js", destination / "wasm_exec.js")
+    license_path = goroot / "LICENSE"
+    if not license_path.is_file() and goroot.name == "libexec":
+        license_path = goroot.parent / "LICENSE"
+    copyfile(license_path, destination / "go-runtime-LICENSE.txt")
+    copyfile(ROOT / "licenses/yaml-v3/LICENSE", destination / "yaml-LICENSE.txt")
+    copyfile(ROOT / "licenses/yaml-v3/NOTICE", destination / "yaml-NOTICE.txt")
+    subprocess.run(["go", "build", "-trimpath", "-buildvcs=false", "-o", str(destination / "validator.wasm"), "./cmd/faultline-browser"], cwd=ROOT, env={**os.environ, "GOOS":"js", "GOARCH":"wasm"}, check=True)
+
+
 def main():
     evidence = json.loads((SITE / "demo/capture.json").read_text(encoding="utf-8"))
     version = (ROOT / "internal/buildinfo/VERSION").read_text(encoding="utf-8").strip()
-    heading = re.search(rf"^## {re.escape(version)} \(([^)]+)\)$",
+    released = evidence["version"]
+    heading = re.search(rf"^## {re.escape(released)} \(([^)]+)\)$",
                         (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE)
-    if not heading or evidence["version"] != version:
-        raise ValueError("Update the release label and demo capture for the current CLI version")
-    published = re.fullmatch(r"\d{4}-\d{2}-\d{2}", heading[1])
-    release_label = f"v{version}" if published else f"v{version} {heading[1]}"
-    release_url = f"{REPO}/releases/tag/v{version}" if published else None
+    if not heading or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", heading[1]):
+        raise ValueError("The released demo capture must identify a published release")
+    if version != released and not re.search(rf"^## {re.escape(version)} \(unpublished candidate\)$", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE):
+        raise ValueError("An unpublished candidate needs its own changelog heading")
+    release_label = f"v{released}"
+    release_url = f"{REPO}/releases/tag/v{released}"
 
-    write("index.html", layout("index.html", "Reliability testing for event-driven backends", home(evidence),
+    preview = f'<p class="detail-line">Unpublished v{escape(version)} candidate preview. The released download links remain v{escape(released)}.</p>' if version != released else ""
+    homepage = home(evidence)
+    if version == "0.3.0-rc.2":
+        start = homepage.index('  <section class="intro">')
+        end = homepage.index('  <section class="demo"', start)
+        homepage = homepage[:start] + candidate_experience(version) + homepage[end:]
+    if preview:
+        homepage = homepage.replace('<main id="main" class="frame home" tabindex="-1">', '<main id="main" class="frame home" tabindex="-1">' + preview)
+    write("index.html", layout("index.html", "Reliability testing for event-driven backends", homepage,
                               release_label, description="Faultline schedules local HTTP deliveries and checks business state.",
                               release_url=release_url))
 
+    descriptions = {
+        "use-cases": "Faultline use cases for duplicate webhooks, committed history and required CI.",
+        "duplicate-webhooks": "Verify per-event business effects when HTTP webhook successes hide duplicate and missing reservations.",
+        "committed-history": "Check scoped, gap-free committed history when a corrected final state conceals an intermediate violation.",
+        "required-ci": "Use exact CLI pins, required policy gate exit codes and sanitized evidence in runner-host CI.",
+        "distribution": "Verified local installer, runner-host Action, Homebrew fixture and OCI layout.",
+        "sdk": "Typed local verification and context cancellation from Go.",
+        "mcp": "Experimental local read-only-first MCP inspection and opt-in execution.",
+    }
     for name in (*TITLES, "index", "standalone"):
         page = doc(name)
         if name == "index":
@@ -459,12 +613,18 @@ def main():
         else:
             title = TITLES[name]
             body = documentation(name, page, evidence)
-        write(page, layout(page, title, body, release_label, documentation=True, release_url=release_url))
+        write(page, layout(page, title, preview + body, release_label, documentation=True, description=descriptions.get(name, ""), release_url=release_url))
+
+    build_inspector(version, released)
+    pages = ["", *(doc(name) for name in (*TITLES, "index", "standalone")), "inspector/"]
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f'<url><loc>{CANONICAL}{name}</loc></url>' for name in pages) + '</urlset>\n')
 
     assets = ["site.css", "mark-dark.svg", "mark-light.svg", "wordmark-dark.svg",
               "wordmark-light.svg", "favicon.svg", "favicon-16.png", "favicon-32.png",
               "race-buggy.png", "race-fixed.png"]
     assets.extend(f"workbench/{key}.png" for key in (*VIEWS, "mobile"))
+    if version == "0.3.0-rc.2":
+        assets.append("candidate-social.png")
     for path in (*DOWNLOADS, *(f"assets/{name}" for name in assets)):
         destination = DIST / path
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -473,6 +633,10 @@ def main():
 
 def documentation(name, page, evidence):
     excerpts = {
+        **{name: [(f"docs/{name}.md", None)] for name in ("use-cases", "distribution", "sdk", "mcp")},
+        "duplicate-webhooks": [("docs/use-cases.md", "Duplicate webhooks and durable effects")],
+        "committed-history": [("docs/use-cases.md", "Asynchronous order lifecycle and committed history")],
+        "required-ci": [("docs/use-cases.md", "Required CI gates and local investigation")],
         "installation": [(README, "macOS source installation"), (README, "Standalone downloads")],
         "quickstart": [(QUICKSTART, None)],
         "scenarios": [(ARCH, "Scenario version 1")],
@@ -489,6 +653,11 @@ def documentation(name, page, evidence):
         "contributing": [("CONTRIBUTING.md", None)],
     }
     body = "".join(excerpt(page, source, heading) for source, heading in excerpts[name])
+    if name == "use-cases":
+        links = "".join(f'<li>{a(page, doc(slug), title)}</li>' for slug, title in NAVIGATION["Use cases"].items())
+        body = f'<ul>{links}</ul>' + body
+    if name == "inspector":
+        body += f'<p>{a(page,"inspector/index.html","Open static browser inspector")}. Import local reports without a local server or explore the public synthetic example.</p>'
     if name == "cli":
         body = output(evidence["help"]) + body
     if name == "scenarios":

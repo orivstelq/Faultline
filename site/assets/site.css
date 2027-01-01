@@ -392,3 +392,23 @@ pre.scroll {
 .workbench figure > a { display: block; }
 .view-comparison { grid-column: 1 / -1; grid-row: 1; }
 .inspector p { max-width: 84ch; }
+
+.candidate-intro { display: grid; gap: 1rem; }
+.candidate-case { border: 1px solid var(--line); padding: 1rem; border-radius: .5rem; background: var(--canvas); }
+.effect-switch { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.effect-switch legend { color: var(--muted); margin-bottom: .5rem; }
+.effect-switch label { display: inline-block; font-weight: 600; margin: .25rem 1rem .25rem .25rem; cursor: pointer; }
+.case-results { margin-top: .75rem; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: .375rem; }
+.case-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1rem; }
+.case-totals dt { color: var(--muted); font-size: .875rem; }
+.case-totals dd { margin: 0; font-size: 1.8rem; font-weight: 650; }
+.broken-effects { display: none; }
+#broken-run:checked ~ .case-results .broken-effects { display: block; }
+#broken-run:checked ~ .case-results .correct-effects { display: none; }
+#history-and-reduction { display: grid; gap: .75rem; }
+@media (max-width: 420px) {
+  .case-totals { grid-template-columns: 1fr; gap: .25rem; }
+  .case-totals div { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem; }
+}
+.case-results .pass { color: var(--pass); }
+.case-results .fail { color: var(--fail); }

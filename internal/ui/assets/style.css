@@ -78,7 +78,7 @@ button:disabled { cursor: default; color: var(--muted); opacity: .68; }
 .toolbar {
   min-block-size: 40px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
   align-items: center;
   gap: 12px;
   padding: 4px 12px;
@@ -90,7 +90,7 @@ button:disabled { cursor: default; color: var(--muted); opacity: .68; }
 .app-name .mono, #source { color: var(--muted); font-size: 12px; }
 #source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #source:focus { overflow: auto; text-overflow: clip; }
-.toolbar-actions { display: flex; gap: 4px; white-space: nowrap; }
+.toolbar-actions { display: flex; gap: 4px; white-space: nowrap; flex-wrap: wrap; min-width: 0; justify-content: flex-end; }
 
 main { padding: 12px; }
 .empty, .notice, .drop-target { margin: 0 0 8px; padding: 8px; border: 1px solid var(--border); background: var(--surface); }
@@ -321,3 +321,8 @@ tbody tr:hover:not(.selected) { background: var(--canvas); }
   #deliveries .controls label:last-of-type select { margin-left:8px; }
   .tab-strip { display:grid; grid-template-columns:repeat(3,1fr); }
 }
+
+#policy-json { max-height: 45vh; overflow: auto; padding: 12px; white-space: pre; }
+#policy-export { padding: 8px 12px; }
+#policy-reasons { overflow-wrap: anywhere; }
+#policy-members { flex-wrap: wrap; }

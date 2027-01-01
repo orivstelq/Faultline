@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Faultline gate decision v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "status", "exit_code", "comparison", "runs", "reasons"],
+  "properties": {
+    "version": {"const": 1},
+    "status": {"$ref": "#/$defs/status"},
+    "exit_code": {"enum": [0, 1, 3, 4, 130]},
+    "comparison": {"enum": ["none", "advisory", "required"]},
+    "runs": {
+      "type": "array", "maxItems": 32,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["scenario", "revision", "candidate", "baseline", "comparison"],
+        "properties": {
+          "scenario": {"$ref": "#/$defs/id"},
+          "revision": {"$ref": "#/$defs/id"},
+          "candidate": {"$ref": "#/$defs/report"},
+          "baseline": {"$ref": "#/$defs/report"},
+          "comparison": {"enum": ["none", "unavailable", "incompatible", "observed_improvement", "observed_degradation", "changed_evidence", "unchanged"]}
+        }
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["code", "status"],
+        "properties": {
+          "scenario": {"$ref": "#/$defs/id"},
+          "side": {"enum": ["candidate", "baseline"]},
+          "code": {"enum": ["canceled", "invalid_policy", "invalid_contract_membership", "unreviewed_or_incompatible_contract", "scenario_identity_uncertain", "run_canceled", "comparison_unavailable", "comparison_incompatible", "comparison_incomplete", "execution_error", "delivery_status_mismatch", "invariant_mismatch", "delivery_infrastructure_error", "verification_error", "required_evidence_incomplete"]},
+          "status": {"$ref": "#/$defs/status"}
+        }
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "PASS"}}}, "then": {"properties": {"exit_code": {"const": 0}}}},
+    {"if": {"properties": {"status": {"const": "FAIL"}}}, "then": {"properties": {"exit_code": {"const": 3}}}},
+    {"if": {"properties": {"status": {"const": "INCONCLUSIVE"}}}, "then": {"properties": {"exit_code": {"const": 4}}}},
+    {"if": {"properties": {"status": {"const": "ERROR"}}}, "then": {"properties": {"exit_code": {"const": 1}}}},
+    {"if": {"properties": {"status": {"const": "CANCELED"}}}, "then": {"properties": {"exit_code": {"const": 130}}}}
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,47}$"},
+    "status": {"enum": ["PASS", "FAIL", "INCONCLUSIVE", "ERROR", "CANCELED"]},
+    "report": {"oneOf": [{"type": "null"}, {"$ref": "report-schema-v2.json"}]}
+  }
+}

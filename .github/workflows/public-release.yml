@@ -124,6 +124,7 @@ jobs:
           version=${RELEASE_TAG#v}
           assets=(
             SHA256SUMS
+            RELEASE-MANIFEST.json
             "faultline_${version}_linux_amd64.tar.gz"
             "faultline_${version}_linux_arm64.tar.gz"
             "faultline_${version}_windows_amd64.zip"

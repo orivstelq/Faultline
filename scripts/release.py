@@ -4,9 +4,11 @@ import argparse
 import gzip
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -29,6 +31,33 @@ ASSETS = {
     "examples/fulfillment.yaml": "examples/fulfillment.yaml",
     "examples/seeded-delays.yaml": "examples/seeded-delays.yaml",
 }
+
+
+# Explicit source/data allowlist for independently executable consumer examples.
+for directory, names in {
+    "examples/durable-consumer": ("README.md", "consumer.py", "migration.sql", "model.py", "pyproject.toml", "uv.lock", "test_model.py", "verify.py", "team.py", "test_team.py", "paired.py"),
+    "examples/team-ci": ("README.md", "bootstrap.py", "copy_template.py", "faultline.yml.example", "pin.example.json", "run.sh"),
+    "examples/lifecycle-consumer": ("README.md", "package.json", "package-lock.json", "consumer.mjs", "history.mjs", "history.test.mjs", "migration.sql", "model.mjs", "observer.mjs", "expectations.json", "run.mjs"),
+}.items():
+    for name in names:
+        path = f"{directory}/{name}"
+        ASSETS[path] = path
+ASSETS.update({"examples/effects.yaml": "examples/effects.yaml", "examples/effects-policy.json": "examples/effects-policy.json", "docs/first-consumer.md": "docs/first-consumer.md"})
+for name in ("gate.md", "team-ci.md", "gate-policy-schema-v1.json", "gate-decision-schema-v1.json", "report-schema-v1.json", "report-schema-v2.json", "0.3.0-rc.1.md"):
+    ASSETS[f"docs/{name}"] = f"docs/{name}"
+ASSETS["docs/qualification/adoption-feedback.md"] = "docs/qualification/adoption-feedback.md"
+for name in ("README.md", "go/LICENSE", "go/PATENTS", "yaml-v3/LICENSE", "yaml-v3/NOTICE"):
+    ASSETS[f"licenses/{name}"] = f"licenses/{name}"
+for directory, names in {
+    "integrations/action": ("action.yml", "README.md", "artifacts.py", "install.py", "runner.py", "consumer-workflow.yml.example", "prepare_demo.py", "standalone-workflow.yml.example"),
+    "examples/sdk-consumer": ("README.md", "main.go", "go.mod", "go.sum"),
+}.items():
+    for name in names:
+        path=f"{directory}/{name}"
+        ASSETS[path]=path
+for name in ("0.3.0-rc.2.md", "distribution.md", "sdk.md", "mcp.md", "use-cases.md"):
+    ASSETS[f"docs/{name}"]=f"docs/{name}"
+ASSET_MODES = {"examples/team-ci/run.sh": 0o755}
 
 
 def version(public=False):
@@ -60,7 +89,7 @@ def archive(base, target, files):
     return output.getvalue()
 
 
-def build(target, arch, base):
+def build(target, arch, base, root=ROOT):
     with tempfile.TemporaryDirectory(prefix="faultline-build-") as directory:
         name = "faultline.exe" if target == "windows" else "faultline"
         binary = Path(directory) / name
@@ -70,10 +99,10 @@ def build(target, arch, base):
         subprocess.run(
             ["go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false",
              "-ldflags=-s -w -buildid=", "-o", str(binary), "./cmd/faultline"],
-            check=True, cwd=ROOT, env=env,
+            check=True, cwd=root, env=env,
         )
         files = [(name, binary.read_bytes(), 0o755)]
-        files.extend((name, (ROOT / source).read_bytes(), 0o644) for name, source in ASSETS.items())
+        files.extend((name, (root / source).read_bytes(), ASSET_MODES.get(name, 0o644)) for name, source in ASSETS.items())
         return archive(base, target, files)
 
 
@@ -81,20 +110,33 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new output directory")
     parser.add_argument("--public", action="store_true", help="package only Linux and Windows public assets")
+    parser.add_argument("--second-source", type=Path, help="independent clean snapshot with identical source inputs")
+    parser.add_argument("--minimum-free-gb", type=int, default=0, help="stop before next build below this disk-space threshold")
     args = parser.parse_args()
     release = version(args.public)
+    second = args.second_source.resolve() if args.second_source else ROOT
+    if (second / "internal/buildinfo/VERSION").read_text().strip() != release:
+        raise SystemExit("Second snapshot version mismatch")
+    def check_space():
+        if shutil.disk_usage(ROOT).free < args.minimum_free_gb * 10**9:
+            raise SystemExit("Disk threshold reached before next package build")
     args.output.mkdir()
     hashes = []
+    manifest_assets = []
     for target, arch in PUBLIC_TARGETS if args.public else CANDIDATE_TARGETS:
         base = f"faultline_{release}_{target}_{arch}"
         name = base + (".zip" if target == "windows" else ".tar.gz")
+        check_space()
         result = build(target, arch, base)
-        if result != build(target, arch, base):
+        check_space()
+        if result != build(target, arch, base, second):
             raise SystemExit(f"two independent builds differ for {target}/{arch}")
         (args.output / name).write_bytes(result)
         digest = hashlib.sha256(result).hexdigest()
         hashes.append(f"{digest}  {name}")
+        manifest_assets.append({"target":f"{target}/{arch}","filename":name,"sha256":digest,"bytes":len(result),"executable":"faultline.exe" if target=="windows" else "faultline","distribution":"macos-local-only" if target=="darwin" else "release-intended"})
         print(f"{target}/{arch}: independent archives are byte-identical ({digest})", flush=True)
+    (args.output / "RELEASE-MANIFEST.json").write_text(json.dumps({"version":1,"release":release,"channel":"public" if args.public else "candidate","assets":manifest_assets}, indent=2)+"\n",encoding="utf-8")
     (args.output / "SHA256SUMS").write_text("\n".join(sorted(hashes, key=lambda row: row.split()[1])) + "\n",
                                              encoding="ascii", newline="\n")
 

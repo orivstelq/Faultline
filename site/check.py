@@ -1,6 +1,7 @@
 """Validate the generated documentation's local links, fragments and assets."""
 
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import sys
 from urllib.parse import unquote, urlsplit
@@ -63,7 +64,8 @@ def check(root):
             checked.add((target, fragment))
 
     # The release site must not mix versions or link unofficial targets.
-    version = (DIST.parents[1] / "internal/buildinfo/VERSION").read_text().strip()
+    version = json.loads((DIST.parent / "demo/capture.json").read_text(encoding="utf-8"))["version"]
+    candidate = (DIST.parents[1] / "internal/buildinfo/VERSION").read_text().strip()
     release = "https://github.com/orivstelq/faultline/releases"
     expected = {f"{release}/download/v{version}/faultline_{version}_{platform}"
                 for platform in ("linux_amd64.tar.gz", "linux_arm64.tar.gz", "windows_amd64.zip")}
@@ -76,6 +78,17 @@ def check(root):
         errors.append("Unexpected download set or source version")
     if f"{release}/download/v{version}/SHA256SUMS" not in pages[root / "docs/release.html"].references:
         errors.append("Missing stable checksum link")
+    if candidate != version:
+        preview = root / "inspector/index.html"
+        if f"{candidate} · candidate" not in preview.read_text(encoding="utf-8"):
+            errors.append("Preview does not identify unpublished candidate")
+        for page, parsed in pages.items():
+            if any(f"/releases/download/v{candidate}/" in ref or f"/releases/tag/v{candidate}" in ref for ref in parsed.references):
+                errors.append(f"{page.name}: links an unpublished candidate")
+        for name in ("correct", "compensated", "history"):
+            example = json.loads((root / "inspector/examples" / f"{name}.json").read_text(encoding="utf-8"))
+            if example["runs"][0]["candidate"]["faultline_version"] != candidate:
+                errors.append(f"Public example {name} not captured from candidate")
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
